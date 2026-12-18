@@ -1,0 +1,1382 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bulyonio Clips</title>
+<script>try{const u=JSON.parse(localStorage.getItem('clips')||'{}');let t=u.theme||'dark';if(t==='auto')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';const r=document.documentElement;r.dataset.theme=t;r.dataset.motion=u.motion||'smooth';r.dataset.radius=u.radius||'normal';if(u.accent)r.style.setProperty('--accent',u.accent)}catch(e){}</script>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b0b0d;--panel:#141417;--panel2:#0e0e11;--line:#26262c;--text:#ececf0;--mute:#8b8b95;--accent:#a970ff;--on-accent:#fff;
+  --dur:.3s;--ease:cubic-bezier(.22,1,.36,1);--r:10px;--rs:7px;--shadow:0 10px 30px -12px #000a;color-scheme:dark}
+html[data-theme=black]{--bg:#000;--panel:#0a0a0b;--panel2:#000;--line:#1f1f22;--text:#f2f2f4;--mute:#7b7b84;--shadow:0 10px 30px -12px #000}
+html[data-theme=gray]{--bg:#1b1d22;--panel:#25282f;--panel2:#1e2026;--line:#383c46;--text:#e9eaef;--mute:#9a9eab;--shadow:0 10px 30px -14px #0009}
+html[data-theme=light]{--bg:#eef0f5;--panel:#fff;--panel2:#f3f4f8;--line:#dcdfe8;--text:#1b1c22;--mute:#6a6e7b;--shadow:0 10px 30px -14px #2a335a44;color-scheme:light}
+html[data-motion=off]{--dur:0s}
+html[data-motion=fast]{--dur:.14s}
+html[data-radius=sharp]{--r:4px;--rs:3px}
+html[data-radius=round]{--r:18px;--rs:12px}
+body{background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;height:100vh;overflow:hidden;transition:background var(--dur),color var(--dur)}
+#app{position:fixed;left:0;top:0;width:calc(100vw / var(--z,1));height:calc(100vh / var(--z,1));transform:scale(var(--z,1));transform-origin:0 0;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:var(--rs);padding:8px 14px;cursor:pointer;white-space:nowrap;
+  transition:background var(--dur) var(--ease),border-color var(--dur) var(--ease),transform .12s var(--ease),box-shadow var(--dur) var(--ease),opacity var(--dur)}
+button:hover{border-color:var(--mute)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.4;cursor:default;transform:none}
+button.primary{background:var(--accent);color:var(--on-accent);border-color:transparent;font-weight:600;box-shadow:0 8px 20px -10px var(--accent)}
+button.primary:hover{filter:brightness(1.08);box-shadow:0 10px 24px -8px var(--accent)}
+button.ghost{background:none;border-color:transparent;color:var(--mute);padding:6px 10px}
+button.ghost:hover{color:var(--text);background:var(--panel2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:var(--rs);padding:8px 10px;min-width:0;transition:border-color var(--dur),box-shadow var(--dur),background var(--dur)}
+input[type=text]:focus,input[type=number]:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+select{appearance:none;padding-right:30px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 52%,calc(100% - 12px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+option{background:var(--panel);color:var(--text)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:20px;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:9px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;margin-top:-6px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent);transition:transform .15s var(--ease)}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.2)}
+input[type=color]{width:44px;height:32px;border:1px solid var(--line);border-radius:var(--rs);background:none;padding:2px;cursor:pointer}
+input[type=checkbox]{appearance:none;flex:none;width:34px;height:20px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;transition:background var(--dur) var(--ease);vertical-align:middle}
+input[type=checkbox]::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0006;transition:transform var(--dur) var(--ease)}
+input[type=checkbox]:checked{background:var(--accent)}
+input[type=checkbox]:checked::after{transform:translateX(14px)}
+label:has(>input[type=checkbox]){display:flex;gap:10px;align-items:center;cursor:pointer}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line);border-radius:9px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--mute);background-clip:content-box;border:2px solid transparent}
+header{display:flex;gap:10px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+header b{font-size:16px;letter-spacing:.4px;margin-right:8px;white-space:nowrap;display:flex;align-items:center;gap:9px}
+header b::before{content:"";width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 40%,#fff));box-shadow:0 0 14px var(--accent)}
+header b span{color:var(--accent)}
+#url{flex:1}
+#gear{padding:8px 10px;display:flex;align-items:center}
+#gear svg{transition:transform .5s var(--ease)}
+#gear:hover svg{transform:rotate(60deg)}
+main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto 360px;min-height:0}
+#left{display:flex;flex-direction:column;padding:16px;gap:10px;min-width:0;min-height:0}
+#stage{flex:1;position:relative;min-height:0;display:flex;align-items:center;justify-content:center;background:#000;border-radius:calc(var(--r) + 4px);overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line)}
+#wrap{position:relative;display:none}
+video{display:block;width:100%;height:100%}
+#cam{position:absolute;border:2px dashed #3ee06f;cursor:move;display:none;touch-action:none}
+#cam::before{content:"вебка";position:absolute;left:0;top:0;background:#3ee06f;color:#000;font-size:11px;padding:0 5px}
+#cam i{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:#3ee06f;border-radius:3px;cursor:nwse-resize}
+#empty{color:#9a9aa5;text-align:center;padding:20px;max-width:380px;animation:rise calc(var(--dur) * 2) var(--ease) both}
+#empty svg{display:block;margin:0 auto 14px;opacity:.55}
+#center{display:flex;flex-direction:column;align-items:center;padding:16px 8px;gap:10px;min-height:0}
+#preview{flex:1;min-height:0;aspect-ratio:9/16;background:#000;border-radius:calc(var(--r) + 4px);touch-action:none;max-width:42vw;box-shadow:var(--shadow);border:1px solid var(--line)}
+#center label{color:var(--mute);font-size:12px}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+nav{display:flex;border-bottom:1px solid var(--line);position:relative}
+nav button{flex:1;min-width:0;border:0;border-radius:0;background:none;color:var(--mute);padding:13px 0;font-size:13px;box-shadow:none}
+nav button:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+nav button:active{transform:none}
+nav button.on{color:var(--text)}
+#navbar{position:absolute;bottom:-1px;height:2px;background:var(--accent);border-radius:2px;box-shadow:0 0 10px var(--accent);transition:left var(--dur) var(--ease),width var(--dur) var(--ease)}
+.tab{display:none;padding:16px;overflow:auto;flex:1}
+.tab.on{display:block}
+.tab.on>*{animation:rise var(--dur) var(--ease) both}
+.tab.on>*:nth-child(2){animation-delay:calc(var(--dur) * .12)}
+.tab.on>*:nth-child(3){animation-delay:calc(var(--dur) * .24)}
+.tab.on>*:nth-child(4){animation-delay:calc(var(--dur) * .36)}
+.tab.on>*:nth-child(5){animation-delay:calc(var(--dur) * .48)}
+.tab.on>*:nth-child(n+6){animation-delay:calc(var(--dur) * .6)}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+.row>.grow{flex:1;min-width:0}
+.field{margin-bottom:14px}
+.field>span{display:block;color:var(--mute);font-size:12px;margin-bottom:5px;letter-spacing:.2px}
+.modes button{flex:1;white-space:normal;font-size:13px}
+.modes button.on,.chip.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:10px;background:var(--panel2);animation:rise var(--dur) var(--ease) both}
+.card textarea{width:100%;resize:vertical}
+.card .row{margin:8px 0 0}
+.cue{display:grid;grid-template-columns:62px 62px 1fr 28px;gap:4px;margin-bottom:6px;animation:fade var(--dur) var(--ease) both}
+.cue input{padding:5px 6px;font-size:13px}
+.cue button{padding:0}
+.cue.low input[type=text]{border-color:#e0a030}
+.cue.now input[type=text]{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.hint{color:var(--mute);font-size:12px;margin-bottom:12px}
+footer{border-top:1px solid var(--line);padding:12px 18px;background:var(--panel)}
+#timeline{position:relative;height:38px;background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);cursor:pointer;touch-action:none;margin-bottom:10px}
+#range{position:absolute;top:-1px;bottom:-1px;background:color-mix(in srgb,var(--accent) 22%,transparent);border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+.handle{position:absolute;top:-3px;bottom:-3px;width:12px;margin-left:-6px;background:var(--accent);border-radius:6px;cursor:ew-resize;transition:transform .15s var(--ease)}
+.handle:hover{transform:scaleX(1.25)}
+#head{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--text);pointer-events:none;border-radius:2px;box-shadow:0 0 8px var(--text)}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.controls .sp{flex:1}
+#play{width:42px;padding:8px 0}
+#time{font-variant-numeric:tabular-nums;color:var(--mute)}
+#modal{position:fixed;inset:0;background:#000a;backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:9;padding:20px;animation:fade var(--dur) var(--ease)}
+#modal>div{background:var(--panel);border:1px solid var(--line);border-radius:calc(var(--r) + 6px);padding:22px;width:420px;max-width:100%;text-align:center;box-shadow:var(--shadow);animation:pop var(--dur) var(--ease)}
+#mtext{margin-bottom:14px;white-space:pre-wrap;word-break:break-word}
+progress{-webkit-appearance:none;appearance:none;width:100%;height:8px;border:0;border-radius:9px;background:var(--line);overflow:hidden}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#fff));border-radius:9px;transition:width .4s var(--ease)}
+#mvideo{max-height:50vh;max-width:100%;border-radius:var(--rs);margin-bottom:12px}
+#mvideo video{max-height:50vh;width:auto;max-width:100%}
+#scrim{position:fixed;inset:0;background:#0008;opacity:0;pointer-events:none;transition:opacity var(--dur) var(--ease);z-index:7}
+#scrim.on{opacity:1;pointer-events:auto}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:360px;max-width:100%;background:var(--panel);border-left:1px solid var(--line);z-index:8;transform:translateX(104%);transition:transform var(--dur) var(--ease);display:flex;flex-direction:column;box-shadow:var(--shadow)}
+#drawer.on{transform:none}
+.dhead{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-size:16px;font-weight:600}
+.dbody{padding:18px;overflow:auto;flex:1}
+.dbody h4{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:.4px;text-transform:uppercase;margin:0 0 8px}
+.dbody .field{margin-bottom:20px}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.theme{padding:6px;text-align:center;font-size:12px;white-space:normal}
+.theme i{display:block;height:42px;border-radius:calc(var(--rs) - 1px);margin-bottom:6px;border:1px solid #8884;position:relative;overflow:hidden}
+.theme i::before{content:"";position:absolute;left:6px;top:6px;right:6px;height:8px;border-radius:3px;background:var(--p)}
+.theme i::after{content:"";position:absolute;left:6px;bottom:6px;width:55%;height:6px;border-radius:3px;background:var(--t);opacity:.8}
+.theme.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--panel))}
+.swatches{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sw{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid transparent;background:var(--c);box-shadow:0 0 0 1px #8884}
+.sw.on{border-color:var(--panel);box-shadow:0 0 0 2px var(--c)}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:var(--rs);padding:3px;gap:2px}
+.seg button{flex:1;border:0;background:none;padding:6px 4px;font-size:13px;color:var(--mute)}
+.seg button.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.dfoot{padding:14px 18px;border-top:1px solid var(--line);display:flex;justify-content:center}
+.ds{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--text);font-weight:600;letter-spacing:.2px;position:relative;overflow:hidden}
+.ds:hover{border-color:#5865f2;box-shadow:0 0 0 3px #5865f233}
+.ds i{width:26px;height:26px;border-radius:50%;background:#5865f2;display:flex;align-items:center;justify-content:center;flex:none}
+.ds small{color:var(--mute);font-weight:400;font-size:12px;margin-left:2px;transition:color var(--dur)}
+.ds.ok small{color:#3ddc84}
+.dbody{overflow-x:hidden}
+.slider{display:flex;align-items:center;gap:10px}
+.track{position:relative;flex:1;min-width:0}
+.track i{position:absolute;top:50%;width:2px;height:14px;margin:-7px 0 0 -1px;border-radius:2px;background:var(--mute);opacity:.7;pointer-events:none}
+.num{display:flex;align-items:center;flex:none;background:var(--panel2);border:1px solid var(--line);border-radius:var(--rs);padding-right:8px;transition:border-color var(--dur),box-shadow var(--dur)}
+.num:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+.num input{width:54px;border:0;background:none;box-shadow:none!important;padding:6px 2px 6px 8px;text-align:right;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+.num input::-webkit-inner-spin-button{display:none}
+.num b{color:var(--mute);font-weight:400;font-size:12px;min-width:14px}
+.num b:first-child{padding-left:9px;min-width:0}
+.vals{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;margin-bottom:2px}
+/* ---------- вкладка VOD ---------- */
+#views{margin-right:6px;flex:none}
+#views button{padding:6px 16px}
+#url,#vurl{flex:1}
+#app[data-view=clip] .vodbar,#app[data-view=vod] .clipbar{display:none!important}
+#app[data-view=vod] main,#app[data-view=vod] footer{display:none}
+#vodview{display:none;flex:1;min-height:0;grid-template-columns:minmax(0,1fr) 340px;animation:fade calc(var(--dur) * 1.5) var(--ease) both}
+#app[data-view=vod] #vodview{display:grid}
+#vmain{overflow:auto;padding:18px;min-width:0}
+#vside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:16px}
+#vside h4{font-size:12px;color:var(--mute);font-weight:500;letter-spacing:.4px;text-transform:uppercase;margin:0 0 8px}
+#vside .field{margin-bottom:18px}
+#vside .hint{margin:6px 0 0}
+#vside select{width:100%}
+.vtog{margin-bottom:12px}
+.vtog small{display:block;color:var(--mute);font-size:12px;margin:3px 0 0 44px;line-height:1.35}
+#vempty{max-width:560px;margin:8vh auto 0;text-align:center;color:var(--mute);animation:rise calc(var(--dur) * 2) var(--ease) both}
+#vempty svg{display:block;margin:0 auto 14px;opacity:.55}
+#vempty ol{text-align:left;margin:16px auto 0;padding-left:20px;display:inline-block;line-height:1.7}
+#vempty b{color:var(--text)}
+#vinfo{display:none;gap:14px;align-items:center;margin-bottom:14px;padding:12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);animation:rise var(--dur) var(--ease) both}
+#vinfo img{width:128px;height:72px;object-fit:cover;border-radius:var(--rs);background:#000;flex:none}
+#vinfo div{min-width:0}
+#vinfo b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vinfo span{color:var(--mute);font-size:12px}
+#vprog{display:none;margin-bottom:14px;padding:14px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);animation:rise var(--dur) var(--ease) both}
+#vprog .row{margin:0 0 10px}
+#vptext{flex:1;min-width:0;color:var(--mute);font-size:13px}
+#vnotes{display:none;margin-bottom:12px;padding:10px 12px;border-radius:var(--r);border:1px solid color-mix(in srgb,#e0a030 55%,var(--line));background:color-mix(in srgb,#e0a030 9%,var(--panel));font-size:13px;line-height:1.5}
+#vchartbox{display:none;position:relative;margin-bottom:6px;animation:rise var(--dur) var(--ease) both}
+#vchart{display:block;width:100%;height:150px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);cursor:crosshair}
+#vtip{position:absolute;top:6px;pointer-events:none;background:var(--panel2);border:1px solid var(--line);border-radius:var(--rs);padding:2px 8px;font-size:12px;font-variant-numeric:tabular-nums;display:none;transform:translateX(-50%)}
+#vlegend{display:none;gap:16px;color:var(--mute);font-size:12px;margin:0 0 14px 2px;flex-wrap:wrap}
+#vlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+#vhead{display:none;justify-content:space-between;align-items:center;margin:4px 0 10px}
+#vhead b{font-size:15px}
+.mom{border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:10px;background:var(--panel);cursor:pointer;animation:rise var(--dur) var(--ease) both;transition:border-color var(--dur),background var(--dur),box-shadow var(--dur)}
+.mom:hover{border-color:var(--mute)}
+.mom.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel));box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+.momh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.momh b{font-size:15px;min-width:30px}
+.momh .t{font-variant-numeric:tabular-nums}
+.momh .d{color:var(--mute);font-size:12px}
+.sc{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.sc u{display:block;width:90px;height:6px;border-radius:9px;background:var(--line);overflow:hidden;text-decoration:none}
+.sc u i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#fff))}
+.sc.weak u i{background:var(--mute)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tags span{font-size:11px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tags span.hot{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));color:var(--text);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.mom .lab{color:var(--mute);font-size:12px;margin-top:8px}
+.mom .txt{white-space:pre-line;margin-top:8px;font-size:13px;line-height:1.45;border-left:2px solid var(--accent);padding-left:10px}
+.mom .acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.mom .acts button{padding:6px 12px;font-size:13px}
+.tin{display:flex;gap:8px;align-items:center}
+.tin input{flex:1;min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+.tin span{color:var(--mute)}
+@media (max-width:1000px){#vodview{grid-template-columns:1fr}#vside{border:0}}
+@media (max-width:1000px){body{overflow:auto}#app{overflow:auto}main{grid-template-columns:1fr;flex:none}#left{height:300px}#preview{height:560px;flex:none;max-width:100%}aside{border:0}header{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){html{--dur:0s}}
+</style>
+</head>
+<body>
+<div id="app" data-view="clip">
+<header>
+  <b>Bulyonio <span>Clips</span></b>
+  <div class="seg" id="views"><button data-view="clip" class="on">Клип</button><button data-view="vod">VOD</button></div>
+  <input type="text" id="url" class="clipbar" placeholder="Ссылка на клип: https://clips.twitch.tv/…">
+  <button class="primary clipbar" id="load">Открыть</button>
+  <button class="clipbar" id="pick">Файл с компьютера</button>
+  <input type="text" id="vurl" class="vodbar" placeholder="Ссылка на запись эфира: https://www.twitch.tv/videos/…">
+  <button class="primary vodbar" id="vgo">Найти моменты</button>
+  <input type="file" id="file" accept="video/*" hidden>
+  <button id="upd" class="primary" style="display:none" title="Вышла новая версия"></button>
+  <button id="gear" class="ghost" title="Настройки оформления"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</header>
+
+<main>
+  <section id="left">
+    <div id="stage">
+      <div id="empty"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9.5 5 2.5-5 2.5z"/></svg>Вставь ссылку на клип Twitch сверху и нажми «Открыть»</div>
+      <div id="wrap">
+        <video id="video" playsinline preload="auto"></video>
+        <div id="cam"><i></i></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="center">
+    <canvas id="preview" width="1080" height="1920"></canvas>
+    <label><input type="checkbox" id="safe"> показать зоны кнопок TikTok / Shorts</label>
+  </section>
+
+  <aside>
+    <nav>
+      <i id="navbar"></i>
+      <button data-tab="frame" class="on">Кадр</button>
+      <button data-tab="text">Текст</button>
+      <button data-tab="subs">Субтитры</button>
+      <button data-tab="sound">Звук</button>
+      <button data-tab="export">Экспорт</button>
+    </nav>
+
+    <div class="tab on" id="tab-frame">
+      <div class="row modes">
+        <button data-mode="fill">Заполнить экран</button>
+        <button data-mode="blur">Размытый фон</button>
+        <button data-mode="split">Вебка + игра</button>
+      </div>
+      <p class="hint" id="modehint"></p>
+      <div class="field"><span>Приближение</span><input type="range" data-s="zoom" min="1" max="2.5" step="0.01"></div>
+      <div class="field" data-for="fill split"><span>Сдвиг влево / вправо</span><input type="range" data-s="px" min="0" max="1" step="0.001"></div>
+      <div class="field"><span>Сдвиг вверх / вниз</span><input type="range" data-s="py" min="0" max="1" step="0.001"></div>
+      <div class="field" data-for="split"><span>Высота вебки</span><input type="range" data-s="split" min="0.22" max="0.5" step="0.001"></div>
+    </div>
+
+    <div class="tab" id="tab-text">
+      <div class="row"><button class="grow" id="addtext">+ Добавить текст</button></div>
+      <p class="hint">Текст можно перетаскивать мышкой прямо по превью.</p>
+      <div id="texts"></div>
+    </div>
+
+    <div class="tab" id="tab-subs">
+      <div class="row">
+        <select id="model" data-s="model" class="grow">
+          <option value="ru">Русский: самая точная</option>
+          <option value="rucs">Русский + английские слова</option>
+          <option value="turbo">Универсальная (любой язык)</option>
+          <option value="large">Максимум (любой язык, медленно)</option>
+          <option value="small">Быстрая (хуже качество)</option>
+        </select>
+        <select id="lang" data-s="lang"><option value="ru">Русский</option><option value="en">English</option><option value="auto">Авто</option></select>
+      </div>
+      <p class="hint" id="modelhint"></p>
+      <div class="row"><label><input type="checkbox" data-s="clean"> улучшить звук перед распознаванием</label></div>
+      <div class="field"><span>Словарь: ники, названия игр, имена</span>
+        <textarea data-s="dict" rows="3" style="width:100%" placeholder="Каждое слово с новой строки.&#10;Если модель путает слово, напиши так:&#10;неверно=Верно"></textarea></div>
+      <div class="row"><button class="primary grow" id="recognize">Распознать речь</button></div>
+      <div class="row">
+        <span>Слов в строке</span><input type="number" data-s="perLine" min="1" max="8" style="width:64px">
+        <label class="grow"><input type="checkbox" data-s="upper"> ЗАГЛАВНЫЕ</label>
+      </div>
+      <div class="row">
+        <select data-s="font" class="grow"></select>
+        <input type="color" data-s="color" title="Цвет текста">
+        <input type="color" data-s="hl" title="Цвет активного слова">
+      </div>
+      <div class="row"><label><input type="checkbox" data-s="karaoke"> подсвечивать слово, которое звучит</label></div>
+      <div class="field"><span>Анимация появления строки</span>
+        <select data-s="fx" style="width:100%">
+          <option value="none">Без анимации (резкая смена)</option>
+          <option value="pop">Выпрыгивание</option>
+          <option value="words">По одному слову</option>
+          <option value="type">Печатная машинка</option>
+          <option value="slide">Подъём снизу</option>
+          <option value="fade">Плавное появление</option>
+        </select></div>
+      <div class="row"><label class="grow"><input type="checkbox" data-s="bounce"> подпрыгивает слово, которое звучит</label>
+        <button id="replayfx" title="Показать анимацию ещё раз">▶ Повтор</button></div>
+      <div class="field"><span>Размер</span><input type="range" data-s="subSize" min="40" max="140" step="1"></div>
+      <div class="field"><span>Высота на экране</span><input type="range" data-s="subY" min="0.08" max="0.92" step="0.001"></div>
+      <p class="hint" id="lowhint" style="display:none">Оранжевым выделены строки, где модель не уверена: проверь их.</p>
+      <div id="cues"></div>
+      <div class="row"><button class="grow" id="addcue">+ Строка в текущем месте</button></div>
+    </div>
+
+    <div class="tab" id="tab-export">
+      <div class="field"><span>Качество видео</span>
+        <select data-s="quality" style="width:100%">
+          <option value="normal">Обычное (быстро, файл поменьше)</option>
+          <option value="high">Высокое (рекомендуется)</option>
+          <option value="max">Максимальное (дольше, файл больше)</option>
+        </select></div>
+      <div class="field"><span>Частота кадров</span>
+        <select data-s="fps" style="width:100%">
+          <option value="auto">Как в клипе (до 60 кадров/с)</option>
+          <option value="30">30 кадров/с</option>
+        </select></div>
+      <div class="field"><span>Чёткость</span>
+        <select data-s="sharp" style="width:100%">
+          <option value="0">Выключена</option>
+          <option value="1">Лёгкая</option>
+          <option value="2">Сильная</option>
+        </select></div>
+      <p class="hint">Чёткость помогает, когда клип в 720p растягивается на весь экран. Режим «Размытый фон» не растягивает картинку и даёт самое чистое изображение. Соцсети всё равно пережимают видео, поэтому слишком высокое качество смысла не имеет.</p>
+      <p class="hint" id="srcinfo"></p>
+    </div>
+
+    <div class="tab" id="tab-sound">
+      <div class="field"><span>Громкость</span><input type="range" data-s="volume" min="0" max="2" step="0.05"></div>
+      <label><input type="checkbox" data-s="normalize"> выровнять громкость под TikTok / Shorts</label>
+    </div>
+  </aside>
+</main>
+
+<section id="vodview">
+  <div id="vmain">
+    <div id="vempty">
+      <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-7 4 14 3-10 2 3h4"/></svg>
+      <div><b>Автоматическая нарезка записей (VOD)</b><br>Вставь ссылку на запись эфира, и программа сама найдёт самые смешные и яркие места.</div>
+      <ol>
+        <li>Вставь ссылку вида <b>twitch.tv/videos/…</b> сверху и нажми «Найти моменты».</li>
+        <li>Программа прочитает чат и прослушает всю запись: нейросеть ищет смех и крики, чат показывает, где зрители смеялись и реагировали.</li>
+        <li>Выбери понравившиеся моменты: «В редактор» или «Сохранить как есть».</li>
+      </ol>
+    </div>
+    <div id="vinfo"><img id="vthumb" alt=""><div><b id="vtitle"></b><span id="vmeta"></span></div></div>
+    <div id="vprog"><div class="row"><div id="vptext"></div><button id="vstop">Остановить</button></div><progress id="vpbar" max="100" value="0"></progress></div>
+    <div id="vnotes"></div>
+    <div id="vchartbox"><canvas id="vchart"></canvas><div id="vtip"></div></div>
+    <div id="vlegend"><span><i style="background:var(--accent)"></i>итоговый интерес</span><span><i style="background:#3ddc84"></i>чат</span><span><i style="background:var(--mute)"></i>смех и крики в записи</span><span>Клик по графику выбирает свой отрезок</span></div>
+    <div id="vhead"><b id="vcount"></b><button id="vsaveall">Сохранить все как есть</button></div>
+    <div id="vlist"></div>
+  </div>
+  <div id="vside">
+    <div class="field"><h4>Что искать</h4>
+      <div class="seg" data-vseg="mode"><button data-v="funny">Смешное</button><button data-v="hype">Завозы</button><button data-v="mix">Всё сразу</button></div>
+      <div class="hint" id="vmodehint"></div></div>
+    <div class="field"><h4>Длина момента</h4>
+      <select id="vlen"><option value="30">около 30 секунд</option><option value="45">около 45 секунд</option><option value="60">около 1 минуты</option><option value="90">около 1,5 минут</option></select><div class="hint">Это ориентир: момент сам растянется, чтобы в нём были подводка, шутка и реакция.</div></div>
+    <div class="field"><h4>Сколько моментов</h4>
+      <select id="vcount_sel"><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></div>
+    <div class="vtog"><label><input type="checkbox" id="vchat"> Учитывать чат</label>
+      <small>Реакция зрителей лучше всего показывает, где было смешно: смех и одинаковые сообщения от многих людей. Без чата точность ниже.</small></div>
+    <div class="vtog"><label><input type="checkbox" id="vspeech"> Умная обрезка по фразам</label>
+      <small>Слушает речь вокруг каждого момента: ролик начинается с начала фразы и заканчивается на конце, пустые моменты без разговора убираются. Дольше на несколько минут; при первом запуске скачивает модель.</small></div>
+    <div class="field" style="margin-top:22px"><h4>Свой отрезок</h4>
+      <div class="tin"><input type="text" id="vfrom" placeholder="0:00:00"><span>—</span><input type="text" id="vto" placeholder="0:00:40"></div>
+      <div class="hint" id="vmlen">Время в формате ч:мм:сс. Можно выбрать момент слева или кликнуть по графику.</div>
+      <div class="row" style="margin:10px 0 0"><button class="primary grow" id="vedit">В редактор</button><button class="grow" id="vsave">Сохранить</button></div></div>
+  </div>
+</section>
+
+<footer>
+  <div id="timeline"><div id="range"></div><div class="handle" id="hs"></div><div class="handle" id="he"></div><div id="head"></div></div>
+  <div class="controls">
+    <button id="play">▶</button>
+    <button id="setin">Начало здесь (I)</button>
+    <button id="setout">Конец здесь (O)</button>
+    <span id="time">0:00.0</span>
+    <span class="sp"></span>
+    <button class="primary" id="export" disabled>Экспорт ролика</button>
+  </div>
+</footer>
+
+<div id="scrim"></div>
+<div id="drawer">
+  <div class="dhead">Оформление <button class="ghost" id="dclose" title="Закрыть">✕</button></div>
+  <div class="dbody">
+    <div class="field"><h4>Тема</h4><div class="themes" id="themes"></div></div>
+    <div class="field"><h4>Цвет акцента</h4><div class="swatches" id="swatches"></div></div>
+    <div class="field"><h4>Анимации интерфейса</h4>
+      <div class="seg" data-seg="motion"><button data-v="off">Выкл</button><button data-v="fast">Быстрые</button><button data-v="smooth">Плавные</button></div></div>
+    <div class="field"><h4>Скругления</h4>
+      <div class="seg" data-seg="radius"><button data-v="sharp">Острые</button><button data-v="normal">Обычные</button><button data-v="round">Круглые</button></div></div>
+    <div class="field"><h4>Размер интерфейса</h4>
+      <div class="vals"><span>Мельче</span><b id="scaleval"></b><span>Крупнее</span></div>
+      <input type="range" id="scale" min="85" max="130" step="5"></div>
+    <div class="field"><h4>Версия и обновления</h4>
+      <p class="hint" id="verline" style="margin-bottom:8px"></p>
+      <div class="row" style="margin-bottom:8px"><button id="chkupd" class="grow">Проверить обновления</button></div>
+      <div class="row" style="margin-bottom:8px"><button id="rollbtn" class="grow" style="display:none">Вернуть прошлую версию</button></div>
+      <div class="row" style="margin:0"><button id="copylog" class="grow">Скопировать журнал ошибок</button></div>
+    </div>
+    <div class="row"><button id="uireset" class="grow">Сбросить оформление</button></div>
+    <p class="hint">Настройки сохраняются и действуют сразу.</p>
+  </div>
+  <div class="dfoot"><button class="ds" id="ds" title="Нажми, чтобы скопировать ник">
+    <i><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H12l-4.2 3.6c-.5.4-1.3.1-1.3-.6V17h0A2.5 2.5 0 0 1 4 14.5z"/></svg></i>
+    DS: socialmelancholy <small id="dsnote">скопировать</small></button></div>
+</div>
+
+<div id="modal"><div>
+  <div id="mvideo"></div>
+  <div id="mtext"></div>
+  <progress id="mbar" max="100" value="0"></progress>
+  <div class="row" style="justify-content:center;margin:12px 0 0">
+    <button id="mfolder" class="primary">Открыть папку</button>
+    <button id="mupdate" class="primary">Обновить загрузчик</button>
+    <button id="myes" class="primary">Да</button>
+    <button id="mrestart" class="primary">Перезапустить</button>
+    <button id="mclose">Закрыть</button>
+  </div>
+</div></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const video = $('#video'), canvas = $('#preview'), ctx = canvas.getContext('2d');
+const W = 1080, H = 1920;
+const exportFps = () => (S.fps === 'auto' && clip && clip.fps >= 50) ? 60 : 30;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+const S = {mode:'blur', zoom:1, px:.5, py:.5, split:.34, cam:{x:.01,y:.62,w:.25,h:.33},
+  font:'Arial Black', color:'#ffffff', hl:'#ffe600', karaoke:true, upper:true,
+  subSize:76, subY:.72, perLine:3, volume:1, normalize:true, model:'ru', lang:'ru', clean:true, dict:'', quality:'high', fps:'auto', sharp:'0', fx:'pop', bounce:true, theme:'dark', accent:'#a970ff', motion:'smooth', radius:'normal', scale:100};
+const DEF = JSON.parse(JSON.stringify(S));
+try { Object.assign(S, JSON.parse(localStorage.getItem('clips') || '{}')); } catch (e) {}
+const FONTS = [{"n": "Montserrat", "w": 900, "l": "Montserrat"}, {"n": "Oswald", "w": 700, "l": "Oswald (узкий)"}, {"n": "Rubik", "w": 900, "l": "Rubik"}, {"n": "Russo One", "w": 400, "l": "Russo One"}, {"n": "Unbounded", "w": 900, "l": "Unbounded"}, {"n": "Inter", "w": 900, "l": "Inter"}, {"n": "Manrope", "w": 800, "l": "Manrope"}, {"n": "Days One", "w": 400, "l": "Days One"}, {"n": "Fira Sans Extra Condensed", "w": 900, "l": "Fira Extra Condensed (узкий)"}, {"n": "Roboto Condensed", "w": 900, "l": "Roboto Condensed (узкий)"}, {"n": "Montserrat Alternates", "w": 900, "l": "Montserrat Alternates"}, {"n": "Raleway", "w": 900, "l": "Raleway"}, {"n": "Nunito", "w": 900, "l": "Nunito (круглый)"}, {"n": "Exo 2", "w": 900, "l": "Exo 2 (игровой)"}, {"n": "Comfortaa", "w": 700, "l": "Comfortaa (круглый)"}, {"n": "Rubik Mono One", "w": 400, "l": "Rubik Mono One"}, {"n": "Press Start 2P", "w": 400, "l": "Press Start 2P (пиксели)"}, {"n": "Prosto One", "w": 400, "l": "Prosto One"}, {"n": "Lobster", "w": 400, "l": "Lobster"}, {"n": "Pacifico", "w": 400, "l": "Pacifico"}, {"n": "Caveat", "w": 700, "l": "Caveat (рукописный)"}, {"n": "Marck Script", "w": 400, "l": "Marck Script"}, {"n": "Bad Script", "w": 400, "l": "Bad Script"}, {"n": "Yeseva One", "w": 400, "l": "Yeseva One"}, {"n": "Jura", "w": 700, "l": "Jura"}, {"n": "PT Sans Narrow", "w": 700, "l": "PT Sans Narrow"}, {"n": "Ruslan Display", "w": 400, "l": "Ruslan Display"}].concat([{n:'Arial Black',w:900,l:'Arial Black',sys:1},{n:'Impact',w:400,l:'Impact',sys:1},{n:'Segoe UI',w:700,l:'Segoe UI',sys:1},{n:'Verdana',w:700,l:'Verdana',sys:1}]);
+const FW = Object.fromEntries(FONTS.map(f => [f.n, f.w]));
+const fontOpts = () => FONTS.map(f => `<option value="${f.n}" style="font-family:'${f.n}'">${f.l}</option>`).join('');
+async function ensureFonts() {
+  const names = new Set([S.font, ...texts.map(t => t.font)]);
+  await Promise.all([...names].map(n => document.fonts.load(`${FW[n] || 900} 48px "${n}"`, 'Ааяg').catch(() => {})));
+}
+$('[data-s=font]').innerHTML = fontOpts();
+FONTS.filter(f => !f.sys).forEach(f => document.fonts.load(`${f.w} 20px "${f.n}"`, 'Ааg').catch(() => {}));
+const save = () => { try { localStorage.setItem('clips', JSON.stringify(S)); } catch (e) {} };
+
+var clip = null, start = 0, end = 0, words = [], cues = [], texts = [], cuesEdited = false, lastPerLine = S.perLine;
+
+/* ---------- кадрирование: одна математика для превью и экспорта ---------- */
+function cover(region, ratio, zoom, px, py) {   // region в пикселях источника
+  let w = Math.min(region.w, region.h * ratio) / zoom, h = w / ratio;
+  return {x: region.x + (region.w - w) * px, y: region.y + (region.h - h) * py, w, h};
+}
+function layout() {
+  const vw = video.videoWidth || 1920, vh = video.videoHeight || 1080;
+  const full = {x:0, y:0, w:vw, h:vh};
+  const norm = r => ({x:r.x/vw, y:r.y/vh, w:r.w/vw, h:r.h/vh});
+  const layers = [];
+  if (S.mode === 'fill') {
+    layers.push({crop:norm(cover(full, W/H, S.zoom, S.px, S.py)), dst:{x:0,y:0,w:W,h:H}});
+  } else if (S.mode === 'blur') {
+    const w = W * S.zoom, h = w * vh / vw;
+    layers.push({crop:{x:0,y:0,w:1,h:1}, dst:{x:(W-w)/2, y:(H-h)*S.py, w, h}});
+  } else {
+    const top = Math.round(H * S.split / 2) * 2;
+    const c = S.cam, cam = {x:c.x*vw, y:c.y*vh, w:c.w*vw, h:c.h*vh};
+    layers.push({crop:norm(cover(cam, W/top, 1, .5, .5)), dst:{x:0,y:0,w:W,h:top}});
+    layers.push({crop:norm(cover(full, W/(H-top), S.zoom, S.px, S.py)), dst:{x:0,y:top,w:W,h:H-top}});
+  }
+  return {blur: S.mode === 'blur', layers};
+}
+
+/* ---------- текст и субтитры ---------- */
+function wrap(c, tokens, maxWidth) {
+  const lines = [[]];
+  for (const t of tokens) {
+    const line = lines[lines.length - 1];
+    if (line.length && c.measureText([...line, t].map(x => x.w).join(' ')).width > maxWidth) lines.push([t]);
+    else line.push(t);
+  }
+  return lines;
+}
+function drawBlock(c, tokens, o) {   // o: x, y (центр), size, font, color, style, active; анимация: alpha, sc, dy, tok, chars, bi, bs
+  c.save();
+  c.font = `${FW[o.font] || 900} ${o.size}px "${o.font}", sans-serif`;
+  c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round';
+  const lines = [];
+  for (const part of tokens) lines.push(...wrap(c, part, 960));
+  const lh = o.size * 1.22, cy = o.y + (o.dy || 0);
+  if (o.alpha !== undefined && o.alpha < 1) c.globalAlpha = Math.max(0, o.alpha);
+  if (o.sc && o.sc !== 1) { c.translate(o.x, cy); c.scale(o.sc, o.sc); c.translate(-o.x, -cy); }
+  let y = cy - (lines.length - 1) * lh / 2, maxW = 0, i = 0, left = o.chars ?? -1;
+  const space = c.measureText(' ').width;
+  for (const line of lines) {
+    const width = c.measureText(line.map(t => t.w).join(' ')).width;
+    maxW = Math.max(maxW, width);
+    let x = o.x - width / 2;
+    if (o.style === 'box' && line.length) {
+      c.fillStyle = o.boxColor;
+      c.beginPath(); c.roundRect(x - o.size*.3, y - lh/2, width + o.size*.6, lh + 1, o.size*.2); c.fill();
+    }
+    for (const t of line) {
+      const tw = c.measureText(t.w).width;
+      let k = o.tok ? o.tok[i] : 1, text = t.w;
+      if (i === o.bi && o.bs) k *= o.bs;
+      if (left >= 0) { text = t.w.slice(0, left); left = Math.max(0, left - t.w.length); }
+      if (k > 0 && text) {
+        c.save();
+        if (o.tok) c.globalAlpha *= Math.min(1, o.tok[i] * 1.6);
+        if (k !== 1) { const mx = x + tw / 2; c.translate(mx, y); c.scale(k, k); c.translate(-mx, -y); }
+        if (o.style === 'outline') { c.strokeStyle = '#000'; c.lineWidth = o.size * .18; c.strokeText(text, x, y); }
+        c.fillStyle = i === o.active ? o.hl : o.color;
+        c.fillText(text, x, y);
+        c.restore();
+      }
+      x += tw + space; i++;
+    }
+    y += lh;
+  }
+  c.restore();
+  return {x: o.x - maxW/2, y: o.y - lines.length*lh/2, w: maxW, h: lines.length*lh};
+}
+const split = s => s.split(/\s+/).filter(Boolean).map(w => ({w}));
+function cueAt(t) { return cues.find(c => t >= c.start && t < c.end && c.text.trim()); }
+function wordStart(cue, i, n) {
+  if (cue.words && cue.words.length === n) return cue.words[i].s;   // точные тайминги из распознавания
+  return cue.start + i / n * Math.max(.1, cue.end - cue.start);
+}
+function wordIndex(cue, t) {
+  const n = split(cue.text).length;
+  let k = 0;
+  for (let i = 0; i < n; i++) if (t >= wordStart(cue, i, n)) k = i;
+  return k;
+}
+const backOut = k => 1 + 2.70158 * (k - 1) ** 3 + 1.70158 * (k - 1) ** 2;
+const outCubic = k => 1 - (1 - k) ** 3;
+const r2 = v => Math.round(v * 100) / 100;
+/* Состояние анимации строки в момент t. Округляем, чтобы одинаковые кадры
+   получали одинаковый ключ и в ролик уходило меньше картинок. */
+function cueState(cue, t, text) {
+  const words = split(text), n = words.length;
+  const el = Math.max(0, t - cue.start), p = d => clamp(el / d, 0, 1);
+  const st = {a:1, sc:1, dy:0, ac:-1, bi:-1, bs:1};
+  if (S.fx === 'pop') { const k = p(.22); st.sc = r2(.4 + .6 * backOut(k)); st.a = r2(Math.min(1, k * 4)); }
+  else if (S.fx === 'fade') st.a = r2(p(.22));
+  else if (S.fx === 'slide') { const k = outCubic(p(.26)); st.dy = Math.round((1 - k) * 90); st.a = r2(k); }
+  else if (S.fx === 'words') {
+    st.tok = words.map((_, i) => {
+      const s0 = wordStart(cue, i, n);
+      return t < s0 ? 0 : r2(.45 + .55 * backOut(clamp((t - s0) / .16, 0, 1)));
+    });
+  } else if (S.fx === 'type') {
+    const total = words.reduce((a, w) => a + w.w.length, 0);
+    const ch = Math.ceil(total * p(Math.min(.6, Math.max(.1, cue.end - cue.start) * .6)));
+    if (ch < total) st.ch = ch;
+  }
+  if (S.karaoke || S.bounce) {
+    const idx = wordIndex(cue, t);
+    if (S.karaoke) st.ac = idx;
+    if (S.bounce) {
+      st.bs = r2(1 + .11 * Math.sin(Math.PI * clamp((t - wordStart(cue, idx, n)) / .16, 0, 1)));
+      if (st.bs !== 1) st.bi = idx;
+    }
+  }
+  return st;
+}
+const cueText = cue => S.upper ? cue.text.toUpperCase() : cue.text;
+function overlayKey(t) {
+  const cue = cueAt(t);
+  return cue ? cue.id + JSON.stringify(cueState(cue, t, cueText(cue))) : '-';
+}
+function drawOverlay(c, t) {
+  for (const tx of texts) {
+    if (!tx.text.trim()) continue;
+    tx.box = drawBlock(c, tx.text.split('\n').map(split), {x:tx.x*W, y:tx.y*H, size:tx.size, font:tx.font,
+      color:tx.color, style:tx.style, boxColor:tx.boxColor, active:-1});
+  }
+  const cue = cueAt(t);
+  if (cue) {
+    const text = cueText(cue), st = cueState(cue, t, text);
+    drawBlock(c, [split(text)], {x:W/2, y:S.subY*H, size:+S.subSize, font:S.font, color:S.color,
+      hl:S.hl, style:'outline', active:st.ac, bi:st.bi, bs:st.bs, alpha:st.a, sc:st.sc, dy:st.dy,
+      tok:st.tok, chars:st.ch});
+  }
+}
+
+/* ---------- превью ---------- */
+const bgCanvas = Object.assign(document.createElement('canvas'), {width:270, height:480}), bgCtx = bgCanvas.getContext('2d');
+function drawVideo(c) {
+  const vw = video.videoWidth, vh = video.videoHeight, L = layout();
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+  if (L.blur) {   // как в экспорте: уменьшенная копия, размытие, растяжение
+    const b = cover({x:0,y:0,w:vw,h:vh}, W/H, 1, .5, .5), g = bgCtx;
+    g.clearRect(0, 0, 270, 480);
+    g.filter = 'blur(8px)';
+    g.drawImage(video, b.x, b.y, b.w, b.h, -24, -40, 318, 560);
+    g.filter = 'none';
+    c.imageSmoothingEnabled = true;
+    c.drawImage(bgCanvas, 0, 0, W, H);
+    c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(0, 0, W, H);
+  }
+  for (const {crop:s, dst:d} of L.layers)
+    c.drawImage(video, s.x*vw, s.y*vh, s.w*vw, s.h*vh, d.x, d.y, d.w, d.h);
+}
+function frame() {
+  const t = video.currentTime;
+  if (clip && video.videoWidth) {
+    if (!video.paused && t >= end) video.currentTime = start;
+    drawVideo(ctx); drawOverlay(ctx, t);
+    if ($('#safe').checked) {
+      ctx.fillStyle = 'rgba(255,60,60,.28)';
+      ctx.fillRect(0, 0, W, 200); ctx.fillRect(0, H-380, W, 380); ctx.fillRect(W-150, 800, 150, H-1180);
+    }
+    $('#head').style.left = t / clip.duration * 100 + '%';
+    $('#time').textContent = `${fmt(t)}  |  отрезок ${fmt(start)}–${fmt(end)} (${(end-start).toFixed(1)} с)`;
+    $$('.cue').forEach(el => el.classList.toggle('now', cueAt(t)?.id === el.dataset.id));
+    fitStage();
+  } else {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+  }
+  $('#play').textContent = video.paused ? '▶' : '❚❚';
+  requestAnimationFrame(frame);
+}
+const fmt = t => `${Math.floor(t/60)}:${(t%60).toFixed(1).padStart(4,'0')}`;
+
+function fitStage() {
+  const st = $('#stage'), r = video.videoWidth / video.videoHeight;
+  const w = Math.min(st.clientWidth, st.clientHeight * r);
+  Object.assign($('#wrap').style, {display:'block', width:w+'px', height:w/r+'px'});
+  const cam = $('#cam');
+  cam.style.display = S.mode === 'split' ? 'block' : 'none';
+  Object.assign(cam.style, {left:S.cam.x*100+'%', top:S.cam.y*100+'%', width:S.cam.w*100+'%', height:S.cam.h*100+'%'});
+}
+
+/* ---------- перетаскивание ---------- */
+function drag(el, onStart) {
+  el.addEventListener('pointerdown', e => {
+    const move = onStart(e);
+    if (!move) return;
+    e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId);
+    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); save(); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+}
+drag($('#cam'), e => {
+  const r = $('#wrap').getBoundingClientRect(), c = {...S.cam}, size = e.target.tagName === 'I';
+  return m => {
+    const dx = (m.clientX - e.clientX) / r.width, dy = (m.clientY - e.clientY) / r.height;
+    if (size) { S.cam.w = clamp(c.w+dx, .06, 1-c.x); S.cam.h = clamp(c.h+dy, .06, 1-c.y); }
+    else { S.cam.x = clamp(c.x+dx, 0, 1-c.w); S.cam.y = clamp(c.y+dy, 0, 1-c.h); }
+  };
+});
+drag(canvas, e => {
+  const r = canvas.getBoundingClientRect();
+  const at = m => ({x:(m.clientX-r.left)/r.width*W, y:(m.clientY-r.top)/r.height*H});
+  const p = at(e);
+  const tx = [...texts].reverse().find(t => t.box && t.text.trim() && p.x >= t.box.x-30 && p.x <= t.box.x+t.box.w+30 && p.y >= t.box.y && p.y <= t.box.y+t.box.h);
+  if (!tx) return null;
+  const ox = p.x - tx.x*W, oy = p.y - tx.y*H;
+  return m => { const q = at(m); tx.x = clamp((q.x-ox)/W, .05, .95); tx.y = clamp((q.y-oy)/H, .03, .97); if (Math.abs(tx.x-.5) < .02) tx.x = .5; if (tx._sync) tx._sync(); };
+});
+drag($('#timeline'), e => {
+  if (!clip) return null;
+  const r = $('#timeline').getBoundingClientRect();
+  const kind = e.target.id;
+  const apply = m => {
+    const t = clamp((m.clientX - r.left) / r.width, 0, 1) * clip.duration;
+    if (kind === 'hs') { start = clamp(t, 0, end-.5); video.currentTime = start; }
+    else if (kind === 'he') { end = clamp(t, start+.5, clip.duration); video.currentTime = end; }
+    else video.currentTime = t;
+    drawRange();
+  };
+  video.pause(); apply(e);
+  return apply;
+});
+function drawRange() {
+  const p = v => (clip ? v / clip.duration * 100 : 0) + '%';
+  $('#hs').style.left = p(start); $('#he').style.left = p(end);
+  $('#range').style.left = p(start); $('#range').style.width = p(end - start);
+}
+
+/* ---------- управление ---------- */
+function toggle() {
+  if (!clip) return;
+  if (!video.paused) return video.pause();
+  if (video.currentTime < start || video.currentTime >= end - .05) video.currentTime = start;
+  video.play();
+}
+$('#play').onclick = toggle;
+video.onended = () => { video.currentTime = start; video.play(); };
+$('#setin').onclick = () => { if (clip) { start = Math.min(video.currentTime, clip.duration-.5); if (end < start+.5) end = clip.duration; drawRange(); } };
+$('#setout').onclick = () => { if (clip) { end = Math.max(video.currentTime, .5); if (start > end-.5) start = 0; drawRange(); } };
+addEventListener('keydown', e => {
+  if ($('#app').dataset.view !== 'clip') return;
+  if (e.target.matches('input:not([type=range]):not([type=checkbox]),textarea,select')) return;
+  if (e.code === 'Space') { e.preventDefault(); toggle(); document.activeElement.blur(); }
+  if (e.code === 'KeyI') $('#setin').click();
+  if (e.code === 'KeyO') $('#setout').click();
+});
+
+function moveBar() {
+  const b = $('nav button.on'), bar = $('#navbar');
+  if (b) { bar.style.left = b.offsetLeft + 'px'; bar.style.width = b.offsetWidth + 'px'; }
+}
+$$('nav button').forEach(b => b.onclick = () => {
+  $$('nav button').forEach(x => x.classList.toggle('on', x === b));
+  $$('.tab').forEach(x => x.classList.toggle('on', x.id === 'tab-' + b.dataset.tab));
+  moveBar();
+});
+addEventListener('resize', moveBar);
+
+/* ---------- обновления и журнал ---------- */
+var updInfo = null;
+async function checkUpdate(silent) {
+  let r;
+  try { r = await api('/api/update/check'); } catch (e) { r = {error: e.message}; }
+  if (r.error) { if (!silent) modal(r.error, null); return; }
+  updInfo = r;
+  $('#upd').style.display = r.available ? '' : 'none';
+  $('#upd').textContent = 'Обновление ' + r.latest;
+  if (silent) return;
+  if (r.available) openUpdate(); else modal('У тебя последняя версия (' + r.current + ').', null);
+}
+async function openUpdate() {
+  const r = updInfo; drawer(false);
+  if (r.need_full) { modal('Вышла версия ' + r.latest + ', её нужно поставить новым установщиком.' + (r.installer_url ? '\n' + r.installer_url : ''), null); return; }
+  const notes = Array.isArray(r.notes) ? r.notes.map(x => '• ' + x).join('\n') : (r.notes || '');
+  if (!(await ask(`Доступна версия ${r.latest} (у тебя ${r.current}).\n\n${notes}`, 'Обновить'))) return;
+  task('Обновляю…', async () => {
+    const {job} = await api('/api/update/apply');
+    const res = await wait(job, 'Обновляю…');
+    $('#upd').style.display = 'none';
+    modal('Готово: версия ' + res.version + ' установлена.' + (res.restart ? '' : '\nЗакрой программу и открой её снова.'), null);
+    if (res.restart) $('#mrestart').style.display = '';
+  });
+}
+$('#upd').onclick = openUpdate;
+$('#chkupd').onclick = () => { drawer(false); task('Проверяю обновления…', () => checkUpdate(false)); };
+$('#mrestart').onclick = async () => {
+  modal('Перезапускаю…', 0);
+  try { await api('/api/restart'); } catch (e) { modal(e.message, null); }
+};
+$('#rollbtn').onclick = async () => {
+  drawer(false);
+  if (!(await ask('Вернуть версию, которая была до последнего обновления?', 'Вернуть'))) return;
+  try {
+    const r = await api('/api/update/rollback');
+    modal('Прошлая версия возвращена.' + (r.restart ? '' : '\nЗакрой программу и открой её снова.'), null);
+    if (r.restart) $('#mrestart').style.display = '';
+  } catch (e) { modal(e.message, null); }
+};
+$('#copylog').onclick = async () => {
+  const b = $('#copylog'), old = b.textContent;
+  try {
+    const {text} = await (await fetch('/api/log')).json();
+    await navigator.clipboard.writeText(text);
+    b.textContent = 'Скопировано, отправь автору';
+  } catch (e) { b.textContent = 'Не получилось скопировать'; }
+  setTimeout(() => b.textContent = old, 2500);
+};
+fetch('/api/version').then(r => r.json()).then(v => {
+  $('#verline').textContent = 'Версия ' + v.version;
+  $('#rollbtn').style.display = v.can_rollback ? '' : 'none';
+}).catch(() => {});
+setTimeout(() => checkUpdate(true), 4000);
+
+/* ---------- оформление ---------- */
+const THEMES = {auto:['Как в системе','#0b0b0d','#ececf0','#141417'], dark:['Тёмная','#0b0b0d','#ececf0','#141417'], black:['Чёрная','#000','#f2f2f4','#0a0a0b'],
+  gray:['Серая','#1b1d22','#e9eaef','#25282f'], light:['Белая','#eef0f5','#1b1c22','#ffffff']};
+const ACCENTS = ['#a970ff', '#4c8dff', '#2fd4a0', '#ff5d8f', '#ff9340', '#ff4d4d'];
+const lum = hex => { const n = parseInt(hex.slice(1), 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
+  return .2126 * f(n >> 16) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); };
+function applyUI() {
+  const root = document.documentElement;
+  const th = S.theme === 'auto' ? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : S.theme;
+  root.dataset.theme = th; root.dataset.motion = S.motion; root.dataset.radius = S.radius;
+  root.style.setProperty('--accent', S.accent);
+  root.style.setProperty('--on-accent', lum(S.accent) > .4 ? '#111' : '#fff');
+  const z = clamp(S.scale, 85, 130) / 100;
+  $('#app').style.setProperty('--z', z);
+  $('#scale').value = S.scale; $('#scaleval').textContent = S.scale + '%';
+  $$('.theme').forEach(b => b.classList.toggle('on', b.dataset.v === S.theme));
+  $$('.sw').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === S.accent.toLowerCase()));
+  $$('[data-seg]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', b.dataset.v === S[g.dataset.seg])));
+  requestAnimationFrame(moveBar);
+}
+$('#themes').innerHTML = Object.entries(THEMES).map(([k, [n, bg, t, p]]) =>
+  `<button class="theme" data-v="${k}"><i style="background:${bg};--t:${t};--p:${p}"></i>${n}</button>`).join('');
+$('#swatches').innerHTML = ACCENTS.map(c => `<button class="sw" data-v="${c}" style="--c:${c}" title="${c}"></button>`).join('') +
+  '<input type="color" id="customaccent" title="Свой цвет">';
+$('#customaccent').value = S.accent;
+const setUI = (k, v) => { S[k] = v; save(); applyUI(); };
+$$('.theme').forEach(b => b.onclick = () => setUI('theme', b.dataset.v));
+$$('.sw').forEach(b => b.onclick = () => { $('#customaccent').value = b.dataset.v; setUI('accent', b.dataset.v); });
+$('#customaccent').oninput = e => setUI('accent', e.target.value);
+$$('[data-seg] button').forEach(b => b.onclick = () => setUI(b.parentElement.dataset.seg, b.dataset.v));
+$('#scale').oninput = e => setUI('scale', +e.target.value);
+$('#ds').onclick = async () => {
+  const b = $('#ds'), n = $('#dsnote');
+  try { await navigator.clipboard.writeText('socialmelancholy'); n.textContent = 'скопировано'; b.classList.add('ok'); }
+  catch (e) { n.textContent = 'socialmelancholy'; }
+  setTimeout(() => { n.textContent = 'скопировать'; b.classList.remove('ok'); }, 1800);
+};
+$('#uireset').onclick = () => { Object.assign(S, {theme:'dark', accent:'#a970ff', motion:'smooth', radius:'normal', scale:100}); $('#customaccent').value = S.accent; save(); applyUI(); };
+const drawer = on => { $('#drawer').classList.toggle('on', on); $('#scrim').classList.toggle('on', on); };
+$('#gear').onclick = () => drawer(!$('#drawer').classList.contains('on'));
+$('#dclose').onclick = $('#scrim').onclick = () => drawer(false);
+addEventListener('keydown', e => { if (e.key === 'Escape') drawer(false); });
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => S.theme === 'auto' && applyUI());
+applyUI();
+document.fonts.ready.then(moveBar);
+
+const HINTS = {fill:'Видео обрезается по бокам и занимает весь экран.',
+  blur:'Весь кадр целиком по центру, сверху и снизу размытие.',
+  split:'Передвинь зелёную рамку на вебку в окне слева. Уголок рамки меняет размер.'};
+function setMode(m) {
+  S.mode = m;
+  $$('[data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
+  $$('[data-for]').forEach(f => f.style.display = f.dataset.for.includes(m) ? '' : 'none');
+  $('#modehint').textContent = HINTS[m]; save();
+}
+$$('[data-mode]').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+/* ---------- числа рядом с ползунками ---------- */
+const NUM = {zoom:{mul:100, unit:'%'}, px:{mul:100, unit:'%', mid:.5}, py:{mul:100, unit:'%', mid:.5}, split:{mul:100, unit:'%'},
+  subY:{mul:100, unit:'%', mid:.5}, subSize:{mul:1, unit:'px'}, volume:{mul:100, unit:'%'}, size:{mul:1, unit:'px'}, scale:{mul:1, unit:'%'}};
+const fmtNum = (v, mul) => String(+(v * mul).toFixed(1));
+function addNumber(range, key, onReset) {
+  const cfg = NUM[key]; if (!cfg) return () => {};
+  const min = +range.min, max = +range.max, step = +range.step || 1;
+  const wrap = document.createElement('div'); wrap.className = 'slider' + (range.classList.contains('grow') ? ' grow' : '');
+  const track = document.createElement('div'); track.className = 'track';
+  range.replaceWith(wrap); wrap.append(track);
+  if (cfg.mid !== undefined) {
+    const t = document.createElement('i'); const f = (cfg.mid - min) / (max - min);
+    t.style.left = `calc(8px + (100% - 16px) * ${f})`; track.append(t);
+  }
+  track.append(range);
+  const box = document.createElement('label'); box.className = 'num';
+  const inp = document.createElement('input'); inp.type = 'number';
+  inp.min = fmtNum(min, cfg.mul); inp.max = fmtNum(max, cfg.mul); inp.step = +(step * cfg.mul).toFixed(3);
+  const unit = document.createElement('b'); unit.textContent = cfg.unit;
+  box.append(inp, unit); wrap.append(box);
+  const sync = () => { if (document.activeElement !== inp) inp.value = fmtNum(+range.value, cfg.mul); };
+  range.addEventListener('input', () => { inp.value = fmtNum(+range.value, cfg.mul); });
+  inp.addEventListener('input', () => {
+    if (inp.value === '' || isNaN(+inp.value)) return;
+    range.value = clamp(+inp.value / cfg.mul, min, max);
+    range.dispatchEvent(new Event('input'));
+  });
+  inp.addEventListener('change', () => { inp.value = fmtNum(+range.value, cfg.mul); });
+  inp.addEventListener('focus', () => inp.select());
+  range.addEventListener('dblclick', () => { if (onReset) { range.value = onReset(); range.dispatchEvent(new Event('input')); } });
+  range.title = 'Двойной клик: вернуть как было';
+  sync(); return sync;
+}
+const numSyncs = [];
+$$('input[type=range][data-s]').forEach(r => {
+  const k = r.dataset.s;
+  numSyncs.push(addNumber(r, k, () => DEF[k]));
+});
+
+$$('[data-s]').forEach(el => {
+  const k = el.dataset.s, check = el.type === 'checkbox';
+  check ? el.checked = S[k] : el.value = S[k];
+  el.oninput = () => {
+    if (el.type === 'number' && !el.value) return;
+    S[k] = check ? el.checked : (el.type === 'range' || el.type === 'number' ? +el.value : el.value);
+    if (k === 'volume') video.volume = Math.min(1, S.volume);
+    if (k === 'font') ensureFonts();
+    if (k === 'model') showModelHint();
+    if (k === 'perLine' && words.length) {
+      const go = () => { S.perLine = clamp(S.perLine, 1, 8); buildCues(); lastPerLine = S.perLine; save(); };
+      if (!cuesEdited) go();
+      else {
+        const v = S.perLine;
+        ask('Строки уже правились вручную. Пересобрать их заново и потерять правки?', 'Пересобрать')
+          .then(ok => { if (ok) { S.perLine = v; go(); } else { el.value = S.perLine = lastPerLine; save(); } });
+      }
+      return;
+    }
+    if (k === 'perLine') lastPerLine = S.perLine;
+    save();
+  };
+});
+setMode(S.mode);
+numSyncs.forEach(f => f());
+
+/* ---------- текстовые блоки ---------- */
+function renderTexts() {
+  const box = $('#texts'); box.innerHTML = '';
+  texts.forEach((t, i) => {
+    const el = document.createElement('div'); el.className = 'card';
+    el.innerHTML = `<textarea rows="2" placeholder="Твой текст"></textarea>
+      <div class="row"><select class="grow" data-k="style"><option value="box">Плашка</option><option value="outline">Обводка</option><option value="plain">Без фона</option></select>
+      <input type="color" data-k="color" title="Цвет текста"><input type="color" data-k="boxColor" title="Цвет плашки"></div>
+      <div class="row"><select class="grow" data-k="font">${fontOpts()}</select><button title="Удалить">✕</button></div>
+      <div class="row"><span class="hint" style="margin:0;width:62px">Размер</span><input class="grow" type="range" data-k="size" min="32" max="160" title="Размер"></div>
+      <div class="row"><label class="num"><b>X</b><input type="number" data-p="x" min="5" max="95" step="0.5"><b>%</b></label>
+      <label class="num"><b>Y</b><input type="number" data-p="y" min="3" max="97" step="0.5"><b>%</b></label>
+      <span class="hint" style="margin:0">или тяни мышкой</span></div>`;
+    const area = el.querySelector('textarea');
+    area.value = t.text; area.oninput = () => t.text = area.value;
+    el.querySelectorAll('[data-k]').forEach(f => { f.value = t[f.dataset.k]; f.oninput = () => { t[f.dataset.k] = f.type === 'range' ? +f.value : f.value; if (f.dataset.k === 'font') ensureFonts(); }; });
+    el.querySelector('button').onclick = () => { texts.splice(i, 1); renderTexts(); };
+    addNumber(el.querySelector('[data-k=size]'), 'size', () => 72);
+    const pf = {x: el.querySelector('[data-p=x]'), y: el.querySelector('[data-p=y]')};
+    const lim = {x: [.05, .95], y: [.03, .97]};
+    t._sync = () => { for (const a of 'xy') if (document.activeElement !== pf[a]) pf[a].value = fmtNum(t[a], 100); };
+    for (const a of 'xy') {
+      pf[a].oninput = () => { if (pf[a].value !== '' && !isNaN(+pf[a].value)) t[a] = clamp(+pf[a].value / 100, ...lim[a]); };
+      pf[a].onchange = () => { pf[a].value = fmtNum(t[a], 100); };
+      pf[a].onfocus = () => pf[a].select();
+    }
+    t._sync();
+    box.append(el);
+  });
+}
+$('#addtext').onclick = () => {
+  texts.push({text:'ЗАГОЛОВОК', x:.5, y:.14 + texts.length*.08, size:72, font:'Arial Black', color:'#000000', boxColor:'#ffffff', style:'box'});
+  renderTexts();
+};
+
+/* ---------- строки субтитров ---------- */
+const uid = () => Math.random().toString(36).slice(2, 9);
+function buildCues() {
+  cues = []; cuesEdited = false; let group = [];
+  const flush = () => {
+    if (!group.length) return;
+    cues.push({id:uid(), start:group[0].s, end:group[group.length-1].e, text:group.map(w => w.w).join(' '), words:group, low:group.some(w => (w.p ?? 1) < .45)});
+    group = [];
+  };
+  for (const w of words) {
+    const last = group[group.length-1];
+    if (last && (group.length >= S.perLine || w.s - last.e > .6 || /[.!?…]$/.test(last.w))) flush();
+    group.push(w);
+  }
+  flush();
+  // короткие паузы между строками закрываем, чтобы текст не моргал
+  cues.forEach((c, i) => { const next = cues[i+1]; c.end = next && next.start - c.end < .35 ? next.start : c.end + .15; });
+  renderCues();
+}
+function renderCues() {
+  const box = $('#cues'); box.innerHTML = '';
+  $('#lowhint').style.display = cues.some(c => c.low) ? '' : 'none';
+  cues.sort((a, b) => a.start - b.start).forEach(c => {
+    const el = document.createElement('div'); el.className = 'cue' + (c.low ? ' low' : ''); el.dataset.id = c.id;
+    el.innerHTML = '<input type="number" step="0.1" min="0" title="Начало, с"><input type="number" step="0.1" min="0" title="Конец, с"><input type="text"><button title="Удалить">✕</button>';
+    const [a, b, text] = el.querySelectorAll('input');
+    a.value = c.start.toFixed(1); b.value = c.end.toFixed(1); text.value = c.text;
+    a.onchange = () => { c.start = Math.max(0, +a.value || 0); c.words = null; if (c.end < c.start + .1) { c.end = c.start + .1; b.value = c.end.toFixed(1); } a.value = c.start.toFixed(1); cuesEdited = true; };
+    b.onchange = () => { c.end = Math.max(c.start + .1, +b.value || 0); b.value = c.end.toFixed(1); cuesEdited = true; };
+    text.oninput = () => { c.text = text.value; c.low = false; cuesEdited = true; el.classList.remove('low'); };
+    text.onfocus = () => { video.pause(); video.currentTime = c.start + .01; };
+    el.querySelector('button').onclick = () => { cues = cues.filter(x => x !== c); cuesEdited = true; renderCues(); };
+    box.append(el);
+  });
+}
+$('#replayfx').onclick = () => {
+  const c = cueAt(video.currentTime) || cues.filter(x => x.text.trim()).sort((a, b) => a.start - b.start)[0];
+  if (!clip || !c) return;
+  video.currentTime = Math.max(start, c.start - .3); video.play();
+};
+$('#addcue').onclick = () => {
+  if (!clip) return;
+  const t = video.currentTime;
+  cues.push({id:uid(), start:t, end:Math.min(t+1.5, clip.duration), text:'Текст'});
+  cuesEdited = true; renderCues();
+};
+
+/* ---------- сервер ---------- */
+async function api(url, body, isForm) {
+  const headers = {'X-Clips':'1'};
+  if (!isForm) headers['Content-Type'] = 'application/json';
+  const r = await fetch(url, {method:'POST', headers, body: isForm ? body : JSON.stringify(body || {})});
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Ошибка ' + r.status);
+  return data;
+}
+function modal(text, progress, done) {
+  $('#modal').style.display = 'flex';
+  $('#mtext').textContent = text;
+  $('#mbar').style.display = progress === null ? 'none' : '';
+  if (progress) $('#mbar').value = progress; else $('#mbar').removeAttribute('value');
+  $('#mclose').style.display = progress === null ? '' : 'none';
+  $('#mfolder').style.display = done ? '' : 'none';
+  $('#mupdate').style.display = $('#myes').style.display = $('#mrestart').style.display = 'none';
+  $('#mclose').textContent = 'Закрыть';
+  if (!done) $('#mvideo').innerHTML = '';
+}
+function ask(text, yes) {
+  return new Promise(resolve => {
+    modal(text, null);
+    const y = $('#myes'), c = $('#mclose');
+    y.textContent = yes || 'Да'; y.style.display = ''; c.textContent = 'Отмена';
+    const done = v => { y.onclick = null; c.removeEventListener('click', no); $('#modal').style.display = 'none'; resolve(v); };
+    const no = () => done(false);
+    y.onclick = () => done(true);
+    c.addEventListener('click', no);
+  });
+}
+$('#mclose').onclick = () => { $('#modal').style.display = 'none'; $('#mvideo').innerHTML = ''; };
+$('#mfolder').onclick = () => api('/api/open-folder').catch(() => {});
+async function wait(id, title) {
+  for (;;) {
+    const j = await (await fetch('/api/job/' + id)).json();
+    if (j.state === 'done') return j.result;
+    if (j.state === 'error') throw new Error(j.message);
+    modal(j.message || title, j.progress);
+    await new Promise(r => setTimeout(r, 500));
+  }
+}
+async function task(title, fn, canUpdate) {
+  video.pause(); modal(title, 0);
+  try { await fn(); }
+  catch (e) {
+    modal(e.message === 'Failed to fetch' ? 'Программа не отвечает. Закрой её и открой заново.' : e.message, null);
+    if (canUpdate && /загрузчик/.test(e.message)) $('#mupdate').style.display = '';
+  }
+}
+$('#mupdate').onclick = () => task('Обновляю загрузчик клипов…', async () => {
+  const {job} = await api('/api/update-ytdlp');
+  await wait(job, 'Обновляю загрузчик клипов…');
+  modal('Загрузчик обновлён. Закрой программу и открой её снова, потом попробуй ещё раз.', null);
+});
+function open(info) {
+  clip = info; start = 0; end = info.duration; words = []; cues = []; texts = [];
+  renderTexts(); renderCues(); drawRange();
+  cuesEdited = false; video.src = '/media/' + info.id; video.volume = Math.min(1, S.volume);
+  $('#empty').style.display = 'none'; $('#export').disabled = false;
+  if (info.trim) {   // момент из VOD: границы уже выставлены, лишние секунды по краям остаются про запас
+    start = Math.max(0, info.trim[0]); end = Math.min(info.duration, info.trim[1]);
+    drawRange(); video.currentTime = start;
+  }
+  $('#srcinfo').textContent = `В исходном клипе ${Math.round(info.fps)} кадров/с. В ролике будет ${exportFps()}.`;
+  $('#modal').style.display = 'none';
+}
+$('#load').onclick = () => task('Открываю клип…', async () => {
+  const {job} = await api('/api/load', {url: $('#url').value});
+  open(await wait(job, 'Скачиваю клип…'));
+}, true);
+$('#url').onkeydown = e => { if (e.key === 'Enter') $('#load').click(); };
+$('#pick').onclick = () => $('#file').click();
+$('#file').onchange = () => task('Загружаю файл…', async () => {
+  const form = new FormData(); form.append('file', $('#file').files[0]);
+  $('#file').value = '';
+  const {job} = await api('/api/upload', form, true);
+  open(await wait(job, 'Обрабатываю файл…'));
+});
+$('#recognize').onclick = async () => {
+  if (!clip) return task('', async () => { throw new Error('Сначала открой клип.'); });
+  if (cues.length && !(await ask('Заменить текущие субтитры?', 'Заменить'))) return;
+  task('Распознаю речь…', async () => {
+    const {map, hints} = parseDict();
+    const {job} = await api('/api/subtitles', {id:clip.id, start, end, model:$('#model').value, lang:$('#lang').value, clean:S.clean, hints});
+    words = applyDict(await wait(job, 'Распознаю речь…'), map);
+    if (!words.length) throw new Error('Речь в этом отрезке не найдена.');
+    buildCues(); $('#modal').style.display = 'none';
+  });
+};
+
+/* ---------- словарь и подсказки ---------- */
+function parseDict() {
+  const map = new Map(), hints = [];
+  for (const line of (S.dict || '').split('\n')) {
+    const t = line.trim(); if (!t) continue;
+    const i = t.indexOf('=');
+    if (i > 0) { const a = t.slice(0, i).trim().toLowerCase(), b = t.slice(i + 1).trim(); if (a && b) { map.set(a, b); hints.push(b); } }
+    else hints.push(t);
+  }
+  return {map, hints};
+}
+function applyDict(list, map) {
+  if (!map.size) return list;
+  return list.map(w => {
+    const m = w.w.match(/^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/su);
+    const core = m ? m[2].toLowerCase() : '';
+    return map.has(core) ? {...w, w: m[1] + map.get(core) + m[3]} : w;
+  });
+}
+const MODEL_HINTS = {ru:'Дообучена на русской речи. Один раз скачается примерно 0,8 ГБ.',
+  rucs:'Русский, но лучше понимает английские слова (игры, ники). Примерно 0,8 ГБ.',
+  turbo:'Подходит для любого языка. Один раз скачается примерно 1,6 ГБ.',
+  large:'Самая тяжёлая. Примерно 3 ГБ, без видеокарты NVIDIA работает очень долго.',
+  small:'Быстро, но ошибок заметно больше. Примерно 0,5 ГБ.'};
+function showModelHint() { $('#modelhint').textContent = MODEL_HINTS[S.model] || ''; }
+showModelHint();
+ensureFonts();
+
+/* ---------- экспорт ---------- */
+async function buildOverlays(form) {
+  await ensureFonts();
+  const FPS = exportFps();
+  const total = Math.max(1, Math.round((end - start) * FPS));
+  const off = document.createElement('canvas'); off.width = W; off.height = H;
+  const c = off.getContext('2d');
+  const seen = new Map(), timeline = [];
+  for (let n = 0; n < total; n++) {
+    const t = start + (n + .5) / FPS, key = overlayKey(t);
+    const prev = timeline[timeline.length - 1];
+    if (prev && prev.key === key) { prev.frames++; continue; }
+    if (!seen.has(key)) {
+      if (seen.size >= 28000) throw new Error('Слишком много кадров анимации. Выбери анимацию попроще или сократи отрезок.');
+      c.clearRect(0, 0, W, H); drawOverlay(c, t);
+      const blob = await new Promise(r => off.toBlob(r, 'image/png'));
+      form.append('overlay', blob, `ov${seen.size}.png`);
+      seen.set(key, seen.size);
+      modal('Готовлю текст и субтитры…', n / total * 100);
+    }
+    timeline.push({key, frame: seen.get(key), frames: 1});
+  }
+  return timeline;
+}
+$('#export').onclick = () => task('Готовлю ролик…', async () => {
+  const form = new FormData();
+  const timeline = await buildOverlays(form);
+  const FPS_USED = exportFps();
+  form.append('settings', JSON.stringify({id:clip.id, start, end, layout:layout(), timeline, volume:S.volume, normalize:S.normalize, fps:FPS_USED, quality:S.quality, sharp:+S.sharp}));
+  const {job} = await api('/api/export', form, true);
+  const res = await wait(job, 'Собираю ролик…');
+  modal('Готово!\n' + res.path, null, true);
+  const v = document.createElement('video'); v.controls = true; v.src = '/api/result/' + encodeURIComponent(res.name);
+  $('#mvideo').replaceChildren(v);
+});
+
+/* ---------- VOD ---------- */
+const VP = Object.assign({v:2, mode:'funny', len:45, count:10, chat:true, speech:true, url:''},
+  (() => { try { const o = JSON.parse(localStorage.getItem('clips_vod') || '{}'); return o.v === 2 ? o : {url:o.url}; } catch (e) { return {}; } })());
+const vsave = () => { try { localStorage.setItem('clips_vod', JSON.stringify(VP)); } catch (e) {} };
+const V = {url:'', res:null, sel:null, job:null, hover:null, busy:false};
+const VMODE = {funny:'Места, где реально смеялись: нейросеть слышит смех в записи, плюс смех и одинаковые реакции в чате.',
+  hype:'Завозы: приколы и неожиданное. Резкая реакция голосом и в чате на то, что случилось внезапно.',
+  mix:'И смешное, и завозы вместе.'};
+const fmtT = t => { t = Math.max(0, Math.round(t)); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = t % 60;
+  return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0'); };
+function parseT(v) {
+  v = String(v).trim().toLowerCase();
+  let m = v.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  if (v && m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+  const p = v.split(':').map(Number);
+  if (!v || p.some(x => !isFinite(x) || x < 0) || p.length > 3) return NaN;
+  return p.reduce((a, x) => a * 60 + x, 0);
+}
+function setView(v) {
+  $('#app').dataset.view = v;
+  $$('#views button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if (v === 'vod') { video.pause(); setTimeout(drawChart, 30); } else setTimeout(moveBar, 30);
+}
+$$('#views button').forEach(b => b.onclick = () => setView(b.dataset.view));
+
+function vodUI() {
+  $$('[data-vseg=mode] button').forEach(b => b.classList.toggle('on', b.dataset.v === VP.mode));
+  $('#vmodehint').textContent = VMODE[VP.mode];
+  $('#vlen').value = String(VP.len); $('#vcount_sel').value = String(VP.count);
+  $('#vchat').checked = VP.chat; $('#vspeech').checked = VP.speech;
+  if (VP.url && !$('#vurl').value) $('#vurl').value = VP.url;
+}
+$$('[data-vseg=mode] button').forEach(b => b.onclick = () => { VP.mode = b.dataset.v; vsave(); vodUI(); });
+$('#vlen').onchange = () => { VP.len = +$('#vlen').value; vsave(); };
+$('#vcount_sel').onchange = () => { VP.count = +$('#vcount_sel').value; vsave(); };
+$('#vchat').onchange = () => { VP.chat = $('#vchat').checked; vsave(); };
+$('#vspeech').onchange = () => { VP.speech = $('#vspeech').checked; vsave(); };
+vodUI();
+
+function vodBusy(on, text) {
+  V.busy = on;
+  $('#vgo').disabled = on; $('#vprog').style.display = on ? 'block' : 'none';
+  if (on) { $('#vempty').style.display = 'none'; $('#vpbar').value = 0; $('#vptext').textContent = text || ''; }
+}
+async function poll(id, cb) {
+  for (;;) {
+    const j = await (await fetch('/api/job/' + id)).json();
+    if (j.state === 'done') return j.result;
+    if (j.state === 'error') throw new Error(j.message);
+    cb && cb(j);
+    await new Promise(r => setTimeout(r, 600));
+  }
+}
+$('#vgo').onclick = async () => {
+  if (V.busy) return;
+  const url = $('#vurl').value.trim();
+  if (!url) return task('', async () => { throw new Error('Вставь ссылку на запись эфира Twitch.'); });
+  VP.url = url; vsave(); V.url = url;
+  vodBusy(true, 'Открываю запись…');
+  ['#vinfo', '#vnotes', '#vchartbox', '#vlegend', '#vhead'].forEach(x => $(x).style.display = 'none');
+  $('#vlist').replaceChildren(); V.res = null; V.sel = null;
+  try {
+    const {job} = await api('/api/vod/analyze', {url, mode:VP.mode, length:VP.len, count:VP.count, chat:VP.chat,
+      speech: VP.speech ? {model:'small', lang:$('#lang').value} : null});
+    V.job = job;
+    V.res = await poll(job, j => { $('#vptext').textContent = j.message || ''; $('#vpbar').value = j.progress || 0; });
+    renderVod();
+  } catch (e) {
+    if (e.message !== 'Остановлено.') modal(e.message === 'Failed to fetch' ? 'Программа не отвечает. Закрой её и открой заново.' : e.message, null);
+    if (!V.res) $('#vempty').style.display = '';
+  } finally { V.job = null; vodBusy(false); }
+};
+$('#vurl').onkeydown = e => { if (e.key === 'Enter') $('#vgo').click(); };
+$('#vstop').onclick = () => { if (V.job) { api('/api/vod/cancel', {job:V.job}).catch(() => {}); $('#vptext').textContent = 'Останавливаю…'; } };
+
+function renderVod() {
+  const r = V.res;
+  $('#vtitle').textContent = r.title || 'Запись';
+  $('#vmeta').textContent = [r.uploader, fmtT(r.length || r.duration)].filter(Boolean).join(' · ');
+  const img = $('#vthumb'); img.style.display = r.thumbnail ? '' : 'none'; if (r.thumbnail) img.src = r.thumbnail;
+  $('#vinfo').style.display = 'flex';
+  const notes = [...(r.notes || [])];
+  if (!r.has_chat && !notes.some(n => /чат/i.test(n))) notes.push('Чат не использовался: без него смешное находится хуже.');
+  $('#vnotes').style.display = notes.length ? 'block' : 'none';
+  $('#vnotes').replaceChildren(...notes.map(n => { const d = document.createElement('div'); d.textContent = n; return d; }));
+  $('#vchartbox').style.display = 'block'; $('#vlegend').style.display = 'flex';
+  $('#vhead').style.display = 'flex';
+  const n = r.moments.length;
+  $('#vcount').textContent = n ? `Найдено моментов: ${n}` : 'Ничего заметного не нашлось';
+  $('#vsaveall').style.display = n ? '' : 'none';
+  const list = $('#vlist'); list.replaceChildren();
+  if (!n) {
+    const d = document.createElement('div'); d.className = 'hint';
+    d.textContent = 'Попробуй режим «Всё сразу», включить чат или выбрать свой отрезок кликом по графику.';
+    list.append(d);
+  }
+  r.moments.forEach((m, i) => {
+    const el = document.createElement('div'); el.className = 'mom'; el.dataset.id = m.id;
+    el.style.animationDelay = Math.min(i, 12) * .04 + 's';
+    const dur = Math.round(m.end - m.start);
+    el.innerHTML = `<div class="momh"><b>#${m.id}</b><span class="t">${fmtT(m.start)} – ${fmtT(m.end)}</span><span class="d">${dur} с</span>
+      <div class="sc${m.score < 40 ? ' weak' : ''}" title="Чем выше, тем сильнее выделяется на фоне остального эфира"><u><i style="width:${m.score}%"></i></u>${m.score}</div></div>
+      <div class="tags"></div><div class="lab"></div><div class="txt"></div>
+      <div class="acts"><button class="primary" data-a="edit">В редактор</button><button data-a="save">Сохранить как есть</button></div>`;
+    const tags = el.querySelector('.tags');
+    m.tags.forEach(t => { const s = document.createElement('span'); s.textContent = t; if (/смех|крик|бурн|одно и то же/.test(t)) s.className = 'hot'; tags.append(s); });
+    const lab = el.querySelector('.lab'); lab.textContent = m.why ? 'Почему выбран: ' + m.why : ''; lab.style.display = m.why ? '' : 'none';
+    const txt = el.querySelector('.txt'); txt.textContent = m.text ? (m.hook ? 'Начало: «' + m.hook + '»\n\n' : '') + m.text : ''; txt.style.display = m.text ? '' : 'none';
+    el.onclick = e => { if (!e.target.closest('button')) selectMoment(m.id); };
+    el.querySelector('[data-a=edit]').onclick = () => { selectMoment(m.id); $('#vedit').click(); };
+    el.querySelector('[data-a=save]').onclick = () => { selectMoment(m.id); $('#vsave').click(); };
+    list.append(el);
+  });
+  if (n) selectMoment(r.moments[0].id, true);
+  requestAnimationFrame(drawChart);
+}
+function selectMoment(id, quiet) {
+  V.sel = id;
+  $$('.mom').forEach(x => x.classList.toggle('on', +x.dataset.id === id));
+  const m = V.res.moments.find(x => x.id === id);
+  if (m) setManual(m.start, m.end);
+  if (!quiet) $(`.mom[data-id="${id}"]`)?.scrollIntoView({block:'nearest', behavior:'smooth'});
+  drawChart();
+}
+function setManual(a, b) {
+  $('#vfrom').value = fmtT(a); $('#vto').value = fmtT(b);
+  $('#vmlen').textContent = `Длина: ${Math.round(b - a)} с. Время в формате ч:мм:сс.`;
+}
+function manualRange() {
+  const a = parseT($('#vfrom').value), b = parseT($('#vto').value);
+  if (!isFinite(a) || !isFinite(b)) throw new Error('Укажи время начала и конца, например 1:23:45.');
+  if (b - a < 3) throw new Error('Конец должен быть позже начала хотя бы на 3 секунды.');
+  if (b - a > 1800) throw new Error('Слишком длинный отрезок: максимум 30 минут.');
+  return [a, b];
+}
+['#vfrom', '#vto'].forEach(x => $(x).oninput = () => {
+  const a = parseT($('#vfrom').value), b = parseT($('#vto').value);
+  $('#vmlen').textContent = isFinite(a) && isFinite(b) && b > a ? `Длина: ${Math.round(b - a)} с.` : 'Время в формате ч:мм:сс, например 1:23:45.';
+  V.sel = null; $$('.mom').forEach(x => x.classList.remove('on')); drawChart();
+});
+function vodTitle() { return V.res ? V.res.title : 'VOD'; }
+function vodUrl() { const u = $('#vurl').value.trim(); if (!u) throw new Error('Вставь ссылку на запись эфира Twitch.'); return u; }
+$('#vedit').onclick = () => task('Вырезаю момент из записи…', async () => {
+  const [a, b] = manualRange();
+  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:false, title:vodTitle()});
+  const info = await wait(job, 'Вырезаю момент из записи…');
+  open(info); setView('clip');
+}, true);
+function showSaved(res) {
+  modal('Готово!\n' + res.path, null, true);
+  const v = document.createElement('video'); v.controls = true; v.src = '/api/result/' + encodeURIComponent(res.name);
+  $('#mvideo').replaceChildren(v);
+}
+$('#vsave').onclick = () => task('Сохраняю момент…', async () => {
+  const [a, b] = manualRange();
+  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:true, title:vodTitle()});
+  showSaved(await wait(job, 'Сохраняю момент…'));
+}, true);
+$('#vsaveall').onclick = () => {
+  const list = V.res ? V.res.moments : [];
+  if (!list.length) return;
+  task('Сохраняю моменты…', async () => {
+    let ok = 0;
+    for (const [i, m] of list.entries()) {
+      const {job} = await api('/api/vod/cut', {url:V.url || vodUrl(), start:m.start, end:m.end, save:true, title:vodTitle() + ' #' + m.id});
+      await poll(job, j => modal(`Сохраняю ${i + 1} из ${list.length}…`, ((i + (j.progress || 0) / 100) / list.length) * 100));
+      ok++;
+    }
+    modal(`Готово! Сохранено роликов: ${ok}.\nОни лежат в папке «Готовые ролики».`, null, true);
+    $('#mvideo').replaceChildren();
+  }, true);
+};
+
+/* график интереса */
+function chartRange() { return V.res ? (V.res.chart.step * V.res.chart.score.length) : 0; }
+function drawChart() {
+  const r = V.res, cv = $('#vchart');
+  if (!r || $('#app').dataset.view !== 'vod') return;
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return;
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const c = cv.getContext('2d'); c.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement), col = n => css.getPropertyValue(n).trim();
+  const accent = col('--accent'), mute = col('--mute'), line = col('--line');
+  const total = chartRange() || 1, top = 18, bot = h - 20, ph = bot - top, X = t => t / total * w;
+  c.font = '11px "Segoe UI",sans-serif'; c.textBaseline = 'top';
+  // сетка времени
+  const steps = [60, 120, 300, 600, 900, 1800, 3600, 7200], step = steps.find(s => total / s <= 9) || 7200;
+  c.strokeStyle = line; c.fillStyle = mute; c.lineWidth = 1;
+  for (let t = 0; t <= total; t += step) {
+    const x = Math.round(X(t)) + .5; c.beginPath(); c.moveTo(x, top); c.lineTo(x, bot); c.stroke();
+    const lab = fmtT(t).replace(/^0:/, ''); c.textAlign = x < 20 ? 'left' : 'center'; c.fillText(lab, x < 20 ? 2 : x, bot + 4);
+  }
+  const n = r.chart.score.length, xs = i => (i + .5) / n * w, ys = v => bot - v * ph;
+  const path = (arr, close) => { c.beginPath(); arr.forEach((v, i) => i ? c.lineTo(xs(i), ys(v)) : c.moveTo(xs(i), ys(v)));
+    if (close) { c.lineTo(xs(n - 1), bot); c.lineTo(xs(0), bot); c.closePath(); } };
+  // отрезки-моменты
+  r.moments.forEach(m => {
+    const on = m.id === V.sel; c.fillStyle = accent; c.globalAlpha = on ? .3 : .12;
+    c.fillRect(X(m.start), top, Math.max(2, X(m.end) - X(m.start)), ph); c.globalAlpha = 1;
+    if (on) { c.strokeStyle = accent; c.strokeRect(X(m.start) + .5, top + .5, Math.max(2, X(m.end) - X(m.start)), ph - 1); }
+    c.fillStyle = on ? accent : mute; c.textAlign = 'center'; c.fillText('#' + m.id, X((m.start + m.end) / 2), 2);
+  });
+  c.lineWidth = 1.2; c.lineJoin = 'round';
+  c.strokeStyle = mute; c.globalAlpha = .7; path(r.chart.audio); c.stroke(); c.globalAlpha = 1;
+  if (r.chart.chat) { c.strokeStyle = '#3ddc84'; c.globalAlpha = .85; path(r.chart.chat); c.stroke(); c.globalAlpha = 1; }
+  c.fillStyle = accent; c.globalAlpha = .28; path(r.chart.score, true); c.fill(); c.globalAlpha = 1;
+  c.strokeStyle = accent; c.lineWidth = 1.8; path(r.chart.score); c.stroke();
+  if (V.hover != null) { c.strokeStyle = col('--text'); c.globalAlpha = .6; c.beginPath(); c.moveTo(X(V.hover) + .5, top); c.lineTo(X(V.hover) + .5, bot); c.stroke(); c.globalAlpha = 1; }
+}
+(() => {
+  const cv = $('#vchart'), tip = $('#vtip');
+  const timeAt = e => { const b = cv.getBoundingClientRect(); const k = b.width / cv.clientWidth || 1;
+    return Math.min(chartRange(), Math.max(0, (e.clientX - b.left) / k / cv.clientWidth * chartRange())); };
+  cv.onmousemove = e => {
+    if (!V.res) return;
+    V.hover = timeAt(e); tip.style.display = 'block'; tip.textContent = fmtT(V.hover);
+    tip.style.left = Math.min(cv.clientWidth - 30, Math.max(30, V.hover / chartRange() * cv.clientWidth)) + 'px'; drawChart();
+  };
+  cv.onmouseleave = () => { V.hover = null; tip.style.display = 'none'; drawChart(); };
+  cv.onclick = e => {
+    if (!V.res) return;
+    const t = timeAt(e), m = V.res.moments.find(x => t >= x.start && t <= x.end);
+    if (m) return selectMoment(m.id);
+    const len = +VP.len || 40, a = Math.max(0, t - len * .62), b = Math.min(chartRange(), a + len);
+    V.sel = null; $$('.mom').forEach(x => x.classList.remove('on')); setManual(a, b); drawChart();
+  };
+  addEventListener('resize', drawChart);
+  new MutationObserver(() => requestAnimationFrame(drawChart)).observe(document.documentElement, {attributes:true});
+})();
+
+drawRange();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
