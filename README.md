@@ -96,6 +96,7 @@ src/
   static/         интерфейс, шрифты
   models/         нейросеть YAMNet
 tools/make_update.py   сборка файлов обновления
+installer/             скрипты установщика (NSIS) и тёмное оформление
 update/                update.json и update.zip, их читает программа
 docs/                  картинки для этого файла
 ```
