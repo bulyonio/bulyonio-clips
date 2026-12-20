@@ -39,7 +39,22 @@ class Cancelled(Exception):
     pass
 
 
+YT_ID = r"([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])"
+
+
+def is_youtube_url(url):
+    host = (re.match(r"https?://([^/?#]+)", str(url), re.I) or [None, ""])[1].lower().split(":")[0]
+    return host in ("youtu.be", "youtube.com", "youtube-nocookie.com") or host.endswith(
+        (".youtube.com", ".youtube-nocookie.com"))
+
+
 def vod_id_from_url(url):
+    """Номер записи: Twitch (число) или YouTube (yt-<11 символов>). None, если ссылка не подходит."""
+    if is_youtube_url(url):
+        m = re.search(r"youtu\.be/" + YT_ID, url) or \
+            re.search(r"[?&]v=" + YT_ID, url) or \
+            re.search(r"/(?:live|shorts|embed|v)/" + YT_ID, url)
+        return "yt-" + m.group(1) if m else None
     m = re.search(r"twitch\.tv/(?:[^/?#]+/)?(?:v|video|videos)/(\d+)", url) or \
         re.search(r"[?&]video=v?(\d+)", url)
     return m.group(1) if m else None
@@ -50,9 +65,10 @@ def vod_id_from_url(url):
 def pick_streams(info):
     """Из ответа yt-dlp берём аудио-поток (для анализа) и лучшее видео ≤1080p."""
     fmts = [f for f in (info.get("formats") or []) if f.get("url") and
-            (f.get("protocol") or "").startswith(("m3u8", "http"))]
+            (f.get("protocol") or "").startswith(("m3u8", "http")) and "dash" not in (f.get("protocol") or "")
+            and f.get("format_note") != "storyboard" and f.get("ext") != "mhtml"]
     if not fmts:
-        raise RuntimeError("Twitch не отдал потоки этой записи.")
+        raise RuntimeError("Сайт не отдал потоки этой записи.")
     audio = [f for f in fmts if f.get("vcodec") in (None, "none")]
     video = [f for f in fmts if f.get("vcodec") not in (None, "none")] or fmts
     if audio:
@@ -64,10 +80,14 @@ def pick_streams(info):
 
     def pack(f):
         return {"url": f["url"], "headers": f.get("http_headers") or {}, "height": f.get("height"),
-                "fps": f.get("fps")}
-    return {"audio": pack(a), "video": pack(v), "duration": info.get("duration"),
+                "fps": f.get("fps"), "has_audio": f.get("acodec") not in (None, "none")}
+    # для самого ролика берём звук получше (у YouTube звук отдельным потоком)
+    a_cut = max(audio, key=lambda f: (f.get("abr") or f.get("tbr") or 0)) if audio else a
+    return {"audio": pack(a), "audio_cut": pack(a_cut), "video": pack(v), "duration": info.get("duration"),
             "title": info.get("title") or "VOD", "uploader": info.get("uploader"),
-            "thumbnail": info.get("thumbnail")}
+            "thumbnail": info.get("thumbnail"), "live": bool(info.get("is_live")),
+            "heatmap": [(float(h["start_time"]), float(h["end_time"]), float(h["value"]))
+                        for h in (info.get("heatmap") or []) if h.get("value") is not None]}
 
 
 def input_args(stream):
@@ -162,7 +182,10 @@ def decode_chunk(ffmpeg, stream, start, dur, tick, model):
             np.concatenate(yam) if yam else np.zeros((0, len(YAM_ORDER)), np.float32), msg)
 
 
-def read_audio(ffmpeg, stream, duration, progress, cancelled, model=None, workers=4, chunk=600):
+def read_audio(ffmpeg, stream, duration, progress, cancelled, model=None, workers=4, chunk=600, window=None):
+    """window=(от, до) в секундах: читаем только эту часть записи, остальное остаётся тишиной."""
+    t0, t1 = window if window else (0, duration)
+    t0, t1 = max(0.0, float(t0)), min(float(duration), float(t1))
     total = int(duration * 10)
     db = np.full(total, -100, np.float32)
     br = np.zeros(total, np.float32)
@@ -174,16 +197,16 @@ def read_audio(ffmpeg, stream, duration, progress, cancelled, model=None, worker
     def tick(sec):
         with lock:
             done[0] += sec
-            progress(min(1.0, done[0] / duration))
+            progress(min(1.0, done[0] / max(1.0, t1 - t0)))
 
     def work(start):
         if cancelled():
             raise Cancelled()
-        dur = min(chunk, duration - start)
+        dur = min(chunk, t1 - start)
         want = int(dur * 10)
         for attempt in range(2):
             d, b, y, msg = decode_chunk(ffmpeg, stream, start, dur, tick, model)
-            if len(d) >= want * 0.9 or start + dur >= duration - 1:
+            if len(d) >= want * 0.9 or start + dur >= t1 - 1:
                 break
         if not len(d):
             errors.append(msg)
@@ -196,7 +219,7 @@ def read_audio(ffmpeg, stream, duration, progress, cancelled, model=None, worker
             m = min(len(y), len(yam) - j)
             yam[j:j + m] = y[:m]
 
-    starts = list(range(0, int(duration), chunk))
+    starts = list(range(int(t0), int(t1), chunk))
     with ThreadPoolExecutor(workers) as ex:
         for f in [ex.submit(work, s) for s in starts]:
             f.result()
@@ -293,8 +316,10 @@ def probe_chat(vod_id):
     return None, last
 
 
-def read_chat(vod_id, duration, method, progress, cancelled, workers=6, span=900):
+def read_chat(vod_id, duration, method, progress, cancelled, workers=6, span=900, window=None):
     client, raw = method
+    t0, t1 = window if window else (0, duration)
+    t0, t1 = int(max(0, t0)), int(min(duration, t1))
     n = int(duration) + 2
     msgs, laugh, react, loud = (np.zeros(n, np.float32) for _ in range(4))
     keys = {}       # секунда -> список «ключей» коротких сообщений
@@ -349,12 +374,20 @@ def read_chat(vod_id, duration, method, progress, cancelled, workers=6, span=900
             if stop or not more or not cursor:
                 return
 
-    ranges = [(a, min(a + span, int(duration) + 1)) for a in range(0, int(duration) + 1, span)]
+    ranges = [(a, min(a + span, t1 + 1)) for a in range(t0, t1 + 1, span)]
     with ThreadPoolExecutor(workers) as ex:
         for f in [ex.submit(fetch, a, b) for a, b in ranges]:
             f.result()
     return {"msgs": msgs, "laugh": laugh, "react": react, "loud": loud, "sync": sync_series(keys, n),
             "failed": len(failed), "ranges": len(ranges), "total": int(msgs.sum())}
+
+
+def crowd_series(heatmap, n):
+    """«Самые пересматриваемые места» YouTube -> значение 0…1 на каждую секунду."""
+    out = np.zeros(n, np.float32)
+    for a, b, v in heatmap or ():
+        out[max(0, int(a)):min(n, max(int(a) + 1, int(np.ceil(b))))] = v
+    return out
 
 
 def sync_series(keys, n, radius=3):
@@ -442,7 +475,7 @@ def per_second(yam, n):
     return y.reshape(n, 2, -1).max(1)
 
 
-def analyze(db, br, yam, chat, mode="funny", length=40, count=10):
+def analyze(db, br, yam, chat, mode="funny", length=40, count=10, crowd=None):
     """Главная функция: возвращает моменты и данные для графика."""
     level, burst, bright, active, floor = seconds_from_frames(db, br)
     n = len(level)
@@ -475,15 +508,23 @@ def analyze(db, br, yam, chat, mode="funny", length=40, count=10):
         c_funny = np.clip((.55 * rz(cs(chat["laugh"])) + .25 * rz(sync_z) + .2 * rz(cs(chat["msgs"]))) / 6, 0, 1)
         c_hype = np.clip((.35 * rz(cs(chat["loud"])) + .3 * rz(cs(chat["react"])) + .2 * rz(sync_z)
                           + .15 * rz(cs(chat["msgs"]))) / 6, 0, 1)
-
-        def mix(a, c):
-            # одного источника мало (×0,7), когда сходятся и звук, и чат, оценка заметно выше
-            return .7 * np.maximum(a, c) + .6 * np.minimum(a, c)
     else:
         c_funny = c_hype = np.zeros(n, np.float32)
 
+    has_crowd = crowd is not None and len(crowd) and float(np.max(crowd)) > 0
+    if has_crowd:
+        cr = np.asarray(crowd[:n], np.float32)
+        cr = np.pad(cr, (0, n - len(cr)))
+        c_crowd = box(sat(cr, .45, 1.0) * .9, 5)       # пик пересмотров: зрители вернулись к этому месту
+        c_funny, c_hype = np.maximum(c_funny, c_crowd), np.maximum(c_hype, c_crowd)
+
+    if has_chat or has_crowd:
         def mix(a, c):
-            return a * .75                                     # без чата уверенность ниже
+            # одного источника мало (×0,7), когда сходятся и звук, и зрители, оценка заметно выше
+            return .7 * np.maximum(a, c) + .6 * np.minimum(a, c)
+    else:
+        def mix(a, c):
+            return a * .75                                     # без зрителей уверенность ниже
 
     s_funny, s_hype = mix(a_funny, c_funny), mix(a_hype, c_hype)
     score = {"funny": s_funny, "hype": s_hype, "mix": np.maximum(s_funny, s_hype)}.get(mode, s_funny)
@@ -574,6 +615,8 @@ def analyze(db, br, yam, chat, mode="funny", length=40, count=10):
                 tags.append("чат пишет одно и то же"); why.append(f"{sy} зрителей отправили одинаковую реакцию")
             if int(chat["react"][lo + CHAT_LAG:hi + CHAT_LAG].sum()) >= 4 and "смех в чате" not in tags:
                 tags.append("бурная реакция чата")
+        if has_crowd and float(cr[lo:hi].max()) >= .6:
+            tags.append("часто пересматривают"); why.append("зрители чаще всего возвращаются к этому месту")
         p["tags"] = tags or ["заметный всплеск"]
         p["why"] = "; ".join(why)
         p["score"] = int(round(100 * min(1.0, p["value"] / 1.2)))
@@ -590,9 +633,10 @@ def analyze(db, br, yam, chat, mode="funny", length=40, count=10):
         out = np.array([x[edges[i]:max(edges[i] + 1, edges[i + 1])].max() for i in range(buckets)])
         m = out.max() or 1
         return [round(float(v / m), 3) for v in out]
-    chart = {"score": down(score), "audio": down(a_show), "chat": down(c_show) if has_chat else None,
+    chart = {"score": down(score), "audio": down(a_show), "chat": down(c_show) if (has_chat or has_crowd) else None,
              "step": n / buckets}
-    return {"moments": picks, "chart": chart, "duration": n, "has_chat": has_chat, "has_ai": y is not None}
+    return {"moments": picks, "chart": chart, "duration": n, "has_chat": has_chat, "has_ai": y is not None,
+            "has_crowd": bool(has_crowd)}
 
 
 def snap(frames, t, radius):
@@ -670,3 +714,13 @@ def fmt_time(t):
 def cut_args(stream, start, end):
     """Вырезает отрезок прямо из потока Twitch, ничего лишнего не скачивая."""
     return ["-ss", f"{start:.2f}", *input_args(stream), "-t", f"{end - start:.2f}"]
+
+
+def cut_inputs(streams, start, end):
+    """Входы и карта потоков для вырезки: у YouTube картинка и звук лежат в разных потоках."""
+    v, a = streams["video"], streams.get("audio_cut") or streams["audio"]
+    t = ["-t", f"{end - start:.2f}"]
+    if v.get("has_audio", True) or not a:
+        return ["-ss", f"{start:.2f}", *input_args(v), *t], ["-map", "0:v:0", "-map", "0:a:0?"]
+    return (["-ss", f"{start:.2f}", *input_args(v), "-ss", f"{start:.2f}", *input_args(a), *t],
+            ["-map", "0:v:0", "-map", "1:a:0?"])

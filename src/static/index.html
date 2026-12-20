@@ -223,10 +223,10 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),
 <header>
   <b>Bulyonio <span>Clips</span></b>
   <div class="seg" id="views"><button data-view="clip" class="on">Клип</button><button data-view="vod">VOD</button></div>
-  <input type="text" id="url" class="clipbar" placeholder="Ссылка на клип: https://clips.twitch.tv/…">
+  <input type="text" id="url" class="clipbar" placeholder="Ссылка на клип Twitch или видео YouTube">
   <button class="primary clipbar" id="load">Открыть</button>
   <button class="clipbar" id="pick">Файл с компьютера</button>
-  <input type="text" id="vurl" class="vodbar" placeholder="Ссылка на запись эфира: https://www.twitch.tv/videos/…">
+  <input type="text" id="vurl" class="vodbar" placeholder="Запись эфира Twitch или видео YouTube: вставь ссылку">
   <button class="primary vodbar" id="vgo">Найти моменты</button>
   <input type="file" id="file" accept="video/*" hidden>
   <button id="upd" class="primary" style="display:none" title="Вышла новая версия"></button>
@@ -355,9 +355,9 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),
   <div id="vmain">
     <div id="vempty">
       <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-7 4 14 3-10 2 3h4"/></svg>
-      <div><b>Автоматическая нарезка записей (VOD)</b><br>Вставь ссылку на запись эфира, и программа сама найдёт самые смешные и яркие места.</div>
+      <div><b>Автоматическая нарезка записей (VOD)</b><br>Вставь ссылку на запись эфира Twitch или видео YouTube, и программа сама найдёт самые смешные и яркие места.</div>
       <ol>
-        <li>Вставь ссылку вида <b>twitch.tv/videos/…</b> сверху и нажми «Найти моменты».</li>
+        <li>Вставь ссылку вида <b>twitch.tv/videos/…</b> или <b>youtube.com/watch?v=…</b> сверху и нажми «Найти моменты».</li>
         <li>Программа прочитает чат и прослушает всю запись: нейросеть ищет смех и крики, чат показывает, где зрители смеялись и реагировали.</li>
         <li>Выбери понравившиеся моменты: «В редактор» или «Сохранить как есть».</li>
       </ol>
@@ -378,8 +378,11 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),
       <select id="vlen"><option value="30">около 30 секунд</option><option value="45">около 45 секунд</option><option value="60">около 1 минуты</option><option value="90">около 1,5 минут</option></select><div class="hint">Это ориентир: момент сам растянется, чтобы в нём были подводка, шутка и реакция.</div></div>
     <div class="field"><h4>Сколько моментов</h4>
       <select id="vcount_sel"><option value="5">5</option><option value="10">10</option><option value="15">15</option><option value="20">20</option><option value="30">30</option></select></div>
+    <div class="field"><h4>Искать только в части записи</h4>
+      <div class="tin"><input type="text" id="vwfrom" placeholder="с начала"><span>—</span><input type="text" id="vwto" placeholder="до конца"></div>
+      <div class="hint">Необязательно. Так быстрее: например, пропустить начало эфира. Время в формате ч:мм:сс.</div></div>
     <div class="vtog"><label><input type="checkbox" id="vchat"> Учитывать чат</label>
-      <small>Реакция зрителей лучше всего показывает, где было смешно: смех и одинаковые сообщения от многих людей. Без чата точность ниже.</small></div>
+      <small>Только для Twitch. Реакция зрителей лучше всего показывает, где было смешно: смех и одинаковые сообщения от многих людей. У YouTube вместо чата используются «самые пересматриваемые места». Без чата точность ниже.</small></div>
     <div class="vtog"><label><input type="checkbox" id="vspeech"> Умная обрезка по фразам</label>
       <small>Слушает речь вокруг каждого момента: ролик начинается с начала фразы и заканчивается на конце, пустые моменты без разговора убираются. Дольше на несколько минут; при первом запуске скачивает модель.</small></div>
     <div class="field" style="margin-top:22px"><h4>Свой отрезок</h4>
@@ -414,6 +417,11 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),
     <div class="field"><h4>Размер интерфейса</h4>
       <div class="vals"><span>Мельче</span><b id="scaleval"></b><span>Крупнее</span></div>
       <input type="range" id="scale" min="85" max="130" step="5"></div>
+    <div class="field"><h4>Вход в YouTube</h4>
+      <select id="ytb"><option value="">Не нужен</option><option value="firefox">Firefox</option><option value="edge">Edge</option><option value="chrome">Chrome</option><option value="brave">Brave</option><option value="opera">Opera</option></select>
+      <p class="hint">Нужен, только если YouTube пишет «подтвердите, что вы не робот» или видео с возрастным ограничением. Выбери браузер, где ты уже вошёл в YouTube (надёжнее всего Firefox). Закрой этот браузер перед скачиванием.</p>
+      <div class="row" style="margin:0 0 8px"><button id="ytupd" class="grow">Обновить загрузчик видео</button></div>
+    </div>
     <div class="field"><h4>Версия и обновления</h4>
       <p class="hint" id="verline" style="margin-bottom:8px"></p>
       <div class="row" style="margin-bottom:8px"><button id="chkupd" class="grow">Проверить обновления</button></div>
@@ -430,6 +438,12 @@ progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),
 
 <div id="modal"><div>
   <div id="mvideo"></div>
+  <div id="ytform" style="display:none">
+    <b id="ytname"></b><div class="hint" id="ytmeta" style="margin:4px 0 12px"></div>
+    <div class="tin"><input type="text" id="ytfrom" placeholder="0:00"><span>—</span><input type="text" id="ytto" placeholder="10:00"></div>
+    <div class="hint" id="ythint" style="margin:8px 0 12px"></div>
+    <div class="row" style="justify-content:center;margin:0 0 6px"><button id="ytall">Всё видео</button><button id="ytvod">Искать моменты (VOD)</button></div>
+  </div>
   <div id="mtext"></div>
   <progress id="mbar" max="100" value="0"></progress>
   <div class="row" style="justify-content:center;margin:12px 0 0">
@@ -999,7 +1013,7 @@ async function api(url, body, isForm) {
   return data;
 }
 function modal(text, progress, done) {
-  $('#modal').style.display = 'flex';
+  $('#modal').style.display = 'flex'; $('#ytform').style.display = 'none';
   $('#mtext').textContent = text;
   $('#mbar').style.display = progress === null ? 'none' : '';
   if (progress) $('#mbar').value = progress; else $('#mbar').removeAttribute('value');
@@ -1056,9 +1070,63 @@ function open(info) {
   $('#srcinfo').textContent = `В исходном клипе ${Math.round(info.fps)} кадров/с. В ролике будет ${exportFps()}.`;
   $('#modal').style.display = 'none';
 }
-$('#load').onclick = () => task('Открываю клип…', async () => {
-  const {job} = await api('/api/load', {url: $('#url').value});
-  open(await wait(job, 'Скачиваю клип…'));
+const YT = Object.assign({browser:''}, (() => { try { return JSON.parse(localStorage.getItem('clips_yt') || '{}'); } catch (e) { return {}; } })());
+const isYT = u => /^(https?:\/\/)?([a-z0-9-]+\.)*(youtube\.com|youtu\.be|youtube-nocookie\.com)(\/|$|\?)/i.test(String(u).trim());
+const ck = () => ({cookies: YT.browser});
+$('#ytb').value = YT.browser;
+$('#ytb').onchange = () => { YT.browser = $('#ytb').value; try { localStorage.setItem('clips_yt', JSON.stringify(YT)); } catch (e) {} };
+$('#ytupd').onclick = () => { drawer(false); $('#mupdate').click(); };
+
+function askRange(info) {
+  // Окно «какой кусок скачать» для длинных видео YouTube. Результат: {start, end}, {whole:true}, {vod:true} или null.
+  return new Promise(resolve => {
+    modal('', null);
+    const max = info.max || 1800, d = Math.round(info.duration || 0);
+    $('#ytform').style.display = '';
+    $('#mtext').textContent = '';
+    $('#ytname').textContent = info.title;
+    $('#ytmeta').textContent = [info.uploader, 'длина ' + fmtT(d)].filter(Boolean).join(' · ');
+    $('#ytfrom').value = fmtT(0); $('#ytto').value = fmtT(Math.min(d, 600));
+    $('#ythint').textContent = `Выбери, какой кусок открыть в редакторе (не длиннее ${Math.floor(max / 60)} минут).` +
+      ' Время в формате ч:мм:сс. Для поиска смешных мест по всему видео нажми «Искать моменты».';
+    const all = $('#ytall'), vodb = $('#ytvod'), y = $('#myes'), c = $('#mclose');
+    all.style.display = d <= max ? '' : 'none';
+    y.textContent = 'Скачать кусок'; y.style.display = ''; c.textContent = 'Отмена';
+    const done = v => {
+      y.onclick = all.onclick = vodb.onclick = null; c.removeEventListener('click', no);
+      $('#modal').style.display = 'none'; $('#ytform').style.display = 'none'; resolve(v);
+    };
+    const no = () => done(null);
+    y.onclick = () => {
+      const a = parseT($('#ytfrom').value), b = parseT($('#ytto').value);
+      if (!isFinite(a) || !isFinite(b) || b <= a) { $('#ythint').textContent = 'Проверь время: «до» должно быть больше «от».'; return; }
+      if (b - a > max) { $('#ythint').textContent = `Слишком длинный кусок: можно не больше ${Math.floor(max / 60)} минут.`; return; }
+      if (a >= d && d) { $('#ythint').textContent = 'Начало позже конца видео.'; return; }
+      done({start:a, end:b});
+    };
+    all.onclick = () => done({whole:true});
+    vodb.onclick = () => done({vod:true});
+    c.addEventListener('click', no);
+  });
+}
+$('#load').onclick = () => task('Открываю…', async () => {
+  const url = $('#url').value.trim();
+  if (!isYT(url)) {
+    const {job} = await api('/api/load', {url, ...ck()});
+    open(await wait(job, 'Скачиваю клип…'));
+    return;
+  }
+  const {job: ij} = await api('/api/yt/info', {url, ...ck()});
+  const info = await wait(ij, 'Открываю видео…');
+  let pick = {whole:true};
+  if (info.duration > 600 || info.duration > info.max) {
+    pick = await askRange(info);
+    if (!pick) return;
+    if (pick.vod) { $('#vurl').value = url; setView('vod'); $('#vgo').click(); return; }
+  }
+  modal('Скачиваю видео…', 0);
+  const {job} = await api('/api/load', {url, ...ck(), start: pick.start, end: pick.end});
+  open(await wait(job, 'Скачиваю видео…'));
 }, true);
 $('#url').onkeydown = e => { if (e.key === 'Enter') $('#load').click(); };
 $('#pick').onclick = () => $('#file').click();
@@ -1200,23 +1268,32 @@ async function poll(id, cb) {
 $('#vgo').onclick = async () => {
   if (V.busy) return;
   const url = $('#vurl').value.trim();
-  if (!url) return task('', async () => { throw new Error('Вставь ссылку на запись эфира Twitch.'); });
+  if (!url) return task('', async () => { throw new Error('Вставь ссылку на запись эфира Twitch или видео YouTube.'); });
   VP.url = url; vsave(); V.url = url;
   vodBusy(true, 'Открываю запись…');
   ['#vinfo', '#vnotes', '#vchartbox', '#vlegend', '#vhead'].forEach(x => $(x).style.display = 'none');
   $('#vlist').replaceChildren(); V.res = null; V.sel = null;
   try {
-    const {job} = await api('/api/vod/analyze', {url, mode:VP.mode, length:VP.len, count:VP.count, chat:VP.chat,
+    const a = parseT($('#vwfrom').value), b = parseT($('#vwto').value);
+    const part = {};
+    if ($('#vwfrom').value.trim() || $('#vwto').value.trim()) {
+      if ($('#vwfrom').value.trim() && !isFinite(a) || $('#vwto').value.trim() && !isFinite(b)) throw new Error('Проверь время в блоке «Искать только в части записи»: нужен формат ч:мм:сс.');
+      if ($('#vwfrom').value.trim()) part.from = a;
+      if ($('#vwto').value.trim()) part.to = b;
+    }
+    const {job} = await api('/api/vod/analyze', {url, mode:VP.mode, length:VP.len, count:VP.count, chat:VP.chat, ...part, ...ck(),
       speech: VP.speech ? {model:'small', lang:$('#lang').value} : null});
     V.job = job;
     V.res = await poll(job, j => { $('#vptext').textContent = j.message || ''; $('#vpbar').value = j.progress || 0; });
-    renderVod();
+    renderVod(); vgoLabel();
   } catch (e) {
     if (e.message !== 'Остановлено.') modal(e.message === 'Failed to fetch' ? 'Программа не отвечает. Закрой её и открой заново.' : e.message, null);
     if (!V.res) $('#vempty').style.display = '';
   } finally { V.job = null; vodBusy(false); }
 };
 $('#vurl').onkeydown = e => { if (e.key === 'Enter') $('#vgo').click(); };
+function vgoLabel() { $('#vgo').textContent = V.res && V.url && $('#vurl').value.trim() === V.url ? 'Пересчитать моменты' : 'Найти моменты'; }
+$('#vurl').oninput = vgoLabel;
 $('#vstop').onclick = () => { if (V.job) { api('/api/vod/cancel', {job:V.job}).catch(() => {}); $('#vptext').textContent = 'Останавливаю…'; } };
 
 function renderVod() {
@@ -1285,10 +1362,10 @@ function manualRange() {
   V.sel = null; $$('.mom').forEach(x => x.classList.remove('on')); drawChart();
 });
 function vodTitle() { return V.res ? V.res.title : 'VOD'; }
-function vodUrl() { const u = $('#vurl').value.trim(); if (!u) throw new Error('Вставь ссылку на запись эфира Twitch.'); return u; }
+function vodUrl() { const u = $('#vurl').value.trim(); if (!u) throw new Error('Вставь ссылку на запись эфира Twitch или видео YouTube.'); return u; }
 $('#vedit').onclick = () => task('Вырезаю момент из записи…', async () => {
   const [a, b] = manualRange();
-  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:false, title:vodTitle()});
+  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:false, title:vodTitle(), ...ck()});
   const info = await wait(job, 'Вырезаю момент из записи…');
   open(info); setView('clip');
 }, true);
@@ -1299,7 +1376,7 @@ function showSaved(res) {
 }
 $('#vsave').onclick = () => task('Сохраняю момент…', async () => {
   const [a, b] = manualRange();
-  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:true, title:vodTitle()});
+  const {job} = await api('/api/vod/cut', {url:vodUrl(), start:a, end:b, save:true, title:vodTitle(), ...ck()});
   showSaved(await wait(job, 'Сохраняю момент…'));
 }, true);
 $('#vsaveall').onclick = () => {
@@ -1308,7 +1385,7 @@ $('#vsaveall').onclick = () => {
   task('Сохраняю моменты…', async () => {
     let ok = 0;
     for (const [i, m] of list.entries()) {
-      const {job} = await api('/api/vod/cut', {url:V.url || vodUrl(), start:m.start, end:m.end, save:true, title:vodTitle() + ' #' + m.id});
+      const {job} = await api('/api/vod/cut', {url:V.url || vodUrl(), start:m.start, end:m.end, save:true, title:vodTitle() + ' #' + m.id, ...ck()});
       await poll(job, j => modal(`Сохраняю ${i + 1} из ${list.length}…`, ((i + (j.progress || 0) / 100) / list.length) * 100));
       ok++;
     }

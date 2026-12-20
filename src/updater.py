@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.7.2"      # версия кода (растёт с каждым обновлением)
+VERSION = "1.8.0"      # версия кода (растёт с каждым обновлением)
 BASE = 1               # поколение установщика (меняется, когда нужны новые библиотеки)
 REPO = "bulyonio/bulyonio-clips"   # GitHub-репозиторий с обновлениями
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/update/"
@@ -82,7 +82,7 @@ def apply(job):
     names = [n for n in z.namelist() if not n.endswith("/")]
     for n in names:
         p = PurePosixPath(n)
-        if p.is_absolute() or ".." in p.parts or "\\" in n or ":" in n or not (n in ALLOWED or p.parts[0] in ("static", "models")):
+        if p.is_absolute() or ".." in p.parts or "\\" in n or ":" in n or not (n in ALLOWED or p.parts[0] in ("static", "models", "libs", "bin")):
             raise RuntimeError("В обновлении лишние файлы, оно не установлено: " + n)
 
     job["message"] = "Устанавливаю…"

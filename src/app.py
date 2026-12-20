@@ -12,7 +12,10 @@ import uuid
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
 from urllib.parse import urlparse
+
+import numpy as np
 
 from flask import Flask, abort, jsonify, request, send_file, send_from_directory
 from werkzeug.exceptions import HTTPException
@@ -21,12 +24,16 @@ import updater
 import vod
 
 ROOT = Path(__file__).resolve().parent
+if (ROOT / "libs").is_dir():          # дополнительные пакеты (например, решатель задач YouTube для yt-dlp)
+    sys.path.insert(0, str(ROOT / "libs"))
 WORK = ROOT / "work"
 OUTPUT = Path(os.environ.get("CLIPS_OUTPUT") or ROOT / "Готовые ролики")
 PORT = int(os.environ.get("CLIPS_PORT", "8765"))
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
+CACHE = ROOT / "cache"                 # прочитанный звук и чат записей: смена настроек поиска считается мгновенно
 WORK.mkdir(exist_ok=True)
+CACHE.mkdir(exist_ok=True)
 OUTPUT.mkdir(parents=True, exist_ok=True)
 
 
@@ -73,6 +80,161 @@ def on_error(e):
 
 def clean_error(e):
     return re.sub(r"\x1b\[[0-9;]*m", "", str(e))
+
+
+# ---------- загрузка через yt-dlp (общие настройки) и YouTube ----------
+
+BROWSERS = ("firefox", "edge", "chrome", "brave", "opera")
+COOKIES = [None]            # из какого браузера брать вход в YouTube (если сайт просит войти)
+YT_MAX = 1800               # самый длинный кусок YouTube, который открываем в редакторе, секунд
+YT_FORMAT = ("bv*[vcodec^=avc1][height<=1080]+ba[acodec^=mp4a]/bv*[height<=1080]+ba/"
+             "b[height<=1080]/b")
+
+
+def remember_cookies(data):
+    c = data.get("cookies") if isinstance(data, dict) else None
+    COOKIES[0] = c if c in BROWSERS else None
+
+
+def js_runtimes():
+    """Движок JavaScript для YouTube: свой из папки bin или тот, что есть в системе."""
+    found = {}
+    for name, exe in (("deno", "deno.exe"), ("quickjs", "qjs.exe"), ("node", "node.exe")):
+        if (ROOT / "bin" / exe).is_file():
+            found[name] = {"path": str(ROOT / "bin" / exe)}
+    return {**found, "deno": found.get("deno", {})} if found else None
+
+
+def ydl_opts(extra=None):
+    opts = {"quiet": True, "noprogress": True, "noplaylist": True, "ffmpeg_location": FFMPEG,
+            "socket_timeout": 30, "retries": 5, "fragment_retries": 5}
+    rt = js_runtimes()
+    if rt:
+        opts["js_runtimes"] = rt
+    if COOKIES[0]:
+        opts["cookiesfrombrowser"] = (COOKIES[0],)
+    opts.update(extra or {})
+    return opts
+
+
+def is_youtube(url):
+    u = urlparse(url)
+    return u.scheme in ("http", "https") and vod.is_youtube_url(url)
+
+
+def youtube_error(e):
+    text = clean_error(e)
+    low = text.lower()
+    if "not a bot" in low or "sign in to confirm" in low or "cookies" in low and "sign in" in low:
+        return ("YouTube просит подтвердить, что ты не робот. Открой настройки, в блоке «Вход в YouTube» "
+                "выбери браузер, в котором ты залогинен на YouTube (лучше Firefox), и попробуй снова.")
+    if "private video" in low:
+        return "Это приватное видео, скачать его нельзя."
+    if "members-only" in low or "members only" in low or "join this channel" in low:
+        return "Видео только для участников канала, скачать его нельзя."
+    if "age" in low and ("restricted" in low or "confirm your age" in low or "inappropriate" in low):
+        return ("Видео с возрастным ограничением: YouTube отдаёт его только залогиненным. "
+                "В настройках выбери браузер, где ты вошёл в YouTube.")
+    if "live event will begin" in low or "premieres in" in low:
+        return "Эфир или премьера ещё не началась. Подожди и открой ссылку позже."
+    if "is live" in low or "live stream" in low and "ended" not in low:
+        return "Это идущий сейчас прямой эфир. Дождись, когда он закончится и появится запись."
+    if "video unavailable" in low or "has been removed" in low or "no longer available" in low \
+            or "does not exist" in low or "unavailable" in low:
+        return "Видео недоступно: его удалили, закрыли или оно недоступно в твоей стране."
+    if any(k in low for k in ("getaddrinfo", "timed out", "connection", "urlopen", "ssl", "proxy",
+                              "unable to download", "network")):
+        return "Нет связи с YouTube. Проверь интернет или VPN и попробуй ещё раз."
+    if "requested format is not available" in low or "javascript" in low or "challenge" in low \
+            or "nsig" in low or "player" in low:
+        return ("YouTube изменил защиту, и загрузчик не смог получить видео. Нажми «Обновить загрузчик» "
+                "в настройках, перезапусти программу и попробуй ещё раз.\n\n" + text[-200:])
+    return ("Не получилось открыть видео на YouTube. Нажми «Обновить загрузчик» в настройках: "
+            "YouTube часто меняет правила.\n\n" + text[-300:])
+
+
+def watch_url(raw):
+    """Приводит ссылку к нормальному виду; ValueError с понятным текстом, если это не видео."""
+    url = (raw or "").strip()
+    if url and "://" not in url:
+        url = "https://" + url
+    if not url or not is_youtube(url) or not vod.vod_id_from_url(url):
+        raise ValueError("Это не ссылка на видео YouTube.\n\nНужна такая: https://www.youtube.com/watch?v=… "
+                         "или https://youtu.be/…")
+    return url
+
+
+@app.post("/api/yt/info")
+def yt_info():
+    data = request.get_json(silent=True) or {}
+    remember_cookies(data)
+    try:
+        url = watch_url(data.get("url"))
+    except ValueError as e:
+        return jsonify(error=str(e)), 400
+
+    def work(job):
+        import yt_dlp
+        job["message"] = "Открываю видео…"
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts()) as ydl:
+                info = ydl.extract_info(url, download=False)
+        except Exception as e:
+            raise RuntimeError(youtube_error(e))
+        if info.get("is_live"):
+            raise RuntimeError(youtube_error("is live"))
+        return {"id": info.get("id"), "title": info.get("title") or "YouTube", "duration": info.get("duration"),
+                "uploader": info.get("uploader"), "thumbnail": info.get("thumbnail"), "max": YT_MAX}
+    return start_job(work)
+
+
+def load_youtube(job, url, start, end):
+    import yt_dlp
+    from yt_dlp.utils import download_range_func
+    folder = new_folder()
+    job["message"] = "Открываю видео…"
+    ranged = end is not None
+    if ranged:
+        if start is None or not (0 <= start < end):
+            raise RuntimeError("Неверный отрезок: «от» должно быть меньше «до».")
+        if end - start > YT_MAX:
+            raise RuntimeError(f"Отрезок слишком длинный: можно не больше {YT_MAX // 60} минут за раз.")
+
+    def hook(d):
+        total = d.get("total_bytes") or d.get("total_bytes_estimate")
+        if d["status"] == "downloading" and total:
+            job["progress"] = int(d["downloaded_bytes"] / total * 100)
+
+    opts = ydl_opts({"outtmpl": str(folder / "source.%(ext)s"), "format": YT_FORMAT,
+                     "merge_output_format": "mp4", "progress_hooks": [hook]})
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False)
+            if info.get("is_live"):
+                raise RuntimeError(youtube_error("is live"))
+            dur = info.get("duration") or 0
+            if not ranged and dur > YT_MAX:
+                raise RuntimeError(f"Видео длинное ({int(dur // 60)} мин). Выбери отрезок до {YT_MAX // 60} минут "
+                                   "или нарежь его во вкладке VOD.")
+            if ranged:
+                if dur and start >= dur:
+                    raise RuntimeError("Начало отрезка позже конца видео.")
+                end = min(end, dur) if dur else end
+                ydl.params["download_ranges"] = download_range_func(None, [(start, end)])
+                ydl.params["force_keyframes_at_cuts"] = True
+                job["message"] = "Скачиваю отрезок…"
+            else:
+                job["message"] = "Скачиваю видео…"
+            ydl.process_ie_result(info, download=True)
+    except RuntimeError:
+        raise
+    except Exception as e:
+        raise RuntimeError(youtube_error(e))
+    files = [p for p in folder.glob("source.*") if p.suffix not in (".part", ".ytdl")]
+    if not files:
+        raise RuntimeError("YouTube не отдал файл видео.")
+    title = info.get("title") or "YouTube"
+    return register(folder, max(files, key=lambda p: p.stat().st_size), title, job)
 
 
 def start_job(fn):
@@ -253,14 +415,23 @@ def update_ytdlp():
 
 @app.post("/api/load")
 def load():
-    url = (request.get_json(silent=True) or {}).get("url", "").strip()
+    data = request.get_json(silent=True) or {}
+    remember_cookies(data)
+    url = str(data.get("url", "")).strip()
     if url and "://" not in url:
         url = "https://" + url
     if not url:
-        return jsonify(error="Вставь ссылку на клип Twitch."), 400
+        return jsonify(error="Вставь ссылку на клип Twitch или видео YouTube."), 400
+    if is_youtube(url):
+        try:
+            url = watch_url(url)
+            start, end = (None if data.get(k) in (None, "") else float(data[k]) for k in ("start", "end"))
+        except ValueError as e:
+            return jsonify(error=str(e)), 400
+        return start_job(lambda job: load_youtube(job, url, start, end))
     if not is_twitch(url) or not re.search(r"clips\.twitch\.tv/|/clip/", url):
-        return jsonify(error=f"Это не ссылка на клип Twitch:\n{url[:150]}\n\nНужна такая: "
-                             "https://clips.twitch.tv/… или twitch.tv/канал/clip/…"), 400
+        return jsonify(error=f"Это не ссылка на клип Twitch или видео YouTube:\n{url[:150]}\n\nНужна такая: "
+                             "https://clips.twitch.tv/… или twitch.tv/канал/clip/… или youtube.com/watch?v=…"), 400
 
     def work(job):
         import yt_dlp
@@ -308,7 +479,9 @@ STREAMS = {}
 MODELS = ROOT / "models"
 
 
-def vod_error(e):
+def vod_error(e, url=""):
+    if vod.is_youtube_url(url):
+        return youtube_error(e)
     text = clean_error(e)
     low = text.lower()
     if "subscriber" in low or "sub-only" in low or "subscribers" in low:
@@ -329,25 +502,30 @@ def get_streams(url, fresh=False):
         return hit[1]
     import yt_dlp
     try:
-        with yt_dlp.YoutubeDL({"quiet": True, "noprogress": True, "noplaylist": True}) as ydl:
+        with yt_dlp.YoutubeDL(ydl_opts()) as ydl:
             info = ydl.extract_info(url, download=False)
         streams = vod.pick_streams(info)
     except Exception as e:
-        raise RuntimeError(vod_error(e))
+        raise RuntimeError(vod_error(e, url))
+    if streams.get("live"):
+        raise RuntimeError("Это идущий сейчас прямой эфир: нужна уже готовая запись.")
     if not streams.get("duration"):
         raise RuntimeError("Не удалось узнать длину записи. Возможно, это идущий сейчас эфир: нужна уже готовая запись.")
     streams["id"] = vid
+    streams["source"] = "youtube" if vod.is_youtube_url(url) else "twitch"
     STREAMS[vid] = (time.time(), streams)
     return streams
 
 
 def vod_url_from(data):
+    remember_cookies(data)
     url = (data.get("url") or "").strip()
     if url and "://" not in url:
         url = "https://" + url
-    if not url or not is_twitch(url) or not vod.vod_id_from_url(url):
-        raise ValueError("Это не ссылка на запись (VOD) Twitch.\n\nНужна такая: "
-                         "https://www.twitch.tv/videos/1234567890")
+    ok = url and (is_youtube(url) or is_twitch(url)) and vod.vod_id_from_url(url)
+    if not ok:
+        raise ValueError("Это не ссылка на запись Twitch или видео YouTube.\n\nНужна такая: "
+                         "https://www.twitch.tv/videos/1234567890 или https://www.youtube.com/watch?v=…")
     return url
 
 
@@ -362,7 +540,57 @@ def vod_info():
     except RuntimeError as e:
         return jsonify(error=str(e)), 400
     return jsonify(id=s["id"], title=s["title"], duration=s["duration"], uploader=s["uploader"],
-                   thumbnail=s["thumbnail"], url=url)
+                   thumbnail=s["thumbnail"], url=url, source=s["source"], crowd=bool(s.get("heatmap")))
+
+
+# ---------- кэш: прочитанный звук и чат записи ----------
+
+def cache_key(*parts):
+    import hashlib
+    return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:20]
+
+
+def cache_prune(keep=16, days=14):
+    files = sorted(CACHE.glob("*.npz"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for i, p in enumerate(files):
+        if i >= keep or time.time() - p.stat().st_mtime > days * 86400:
+            p.unlink(missing_ok=True)
+
+
+def audio_cache_load(key):
+    try:
+        with np.load(CACHE / f"a_{key}.npz", allow_pickle=False) as z:
+            return z["db"], z["br"], (z["yam"] if "yam" in z.files else None)
+    except Exception:
+        return None
+
+
+def audio_cache_save(key, db, br, yam):
+    try:
+        np.savez_compressed(CACHE / f"a_{key}.npz", db=db, br=br, **({"yam": yam} if yam is not None else {}))
+        cache_prune()
+    except Exception:
+        pass
+
+
+def chat_cache_load(key):
+    try:
+        with np.load(CACHE / f"c_{key}.npz", allow_pickle=False) as z:
+            total, failed, ranges = (int(v) for v in z["meta"])
+            return {"msgs": z["msgs"], "laugh": z["laugh"], "react": z["react"], "loud": z["loud"],
+                    "sync": z["sync"], "total": total, "failed": failed, "ranges": ranges}
+    except Exception:
+        return None
+
+
+def chat_cache_save(key, chat):
+    try:
+        np.savez_compressed(CACHE / f"c_{key}.npz", msgs=chat["msgs"], laugh=chat["laugh"], react=chat["react"],
+                            loud=chat["loud"], sync=chat["sync"],
+                            meta=np.array([chat["total"], chat["failed"], chat["ranges"]]))
+        cache_prune()
+    except Exception:
+        pass
 
 
 @app.post("/api/vod/analyze")
@@ -376,6 +604,7 @@ def vod_analyze():
     try:
         length = min(120, max(15, float(data.get("length", 40))))
         count = min(40, max(1, int(data.get("count", 10))))
+        part = tuple(None if data.get(k) in (None, "") else float(data[k]) for k in ("from", "to"))
     except (TypeError, ValueError):
         return jsonify(error="Неверные настройки поиска"), 400
     use_chat = bool(data.get("chat", True))
@@ -386,11 +615,18 @@ def vod_analyze():
         streams = get_streams(url)
         duration = float(streams["duration"])
         vid = streams["id"]
+        t0 = min(max(0.0, part[0] or 0.0), duration)
+        t1 = min(duration, part[1]) if part[1] else duration
+        if t1 - t0 < 120:
+            raise RuntimeError("Выбранная часть записи слишком короткая: нужно хотя бы 2 минуты.")
+        window = None if (t0 <= 1 and t1 >= duration - 1) else (t0, t1)
         broken = threading.Event()
         cancelled = lambda: bool(job.get("cancel")) or broken.is_set()
         prog = {"chat": 0.0, "audio": 0.0}
         notes = []
         chat_on = [False]
+        has_ai = (MODELS / "yamnet.tflite").is_file()
+        model = MODELS / "yamnet.tflite"
 
         def update():
             parts = [prog["audio"]] + ([prog["chat"]] if chat_on[0] else [])
@@ -398,9 +634,14 @@ def vod_analyze():
             job["message"] = "Слушаю звук" + (" и читаю чат" if chat_on[0] else "") + "… " + \
                 f"звук {int(prog['audio'] * 100)}%" + (f", чат {int(prog['chat'] * 100)}%" if chat_on[0] else "")
 
+        a_key = cache_key("a", vid, int(t0), int(t1), int(has_ai))
+        c_key = cache_key("c", vid, int(t0), int(t1))
+        cached_audio = audio_cache_load(a_key)
         chat = None
+        is_yt = streams.get("source") == "youtube"
+        cached_chat = chat_cache_load(c_key) if (use_chat and not is_yt) else None
         method = None
-        if use_chat:
+        if use_chat and not is_yt and cached_chat is None:
             method, why = vod.probe_chat(vid)
             if method:
                 chat_on[0] = True
@@ -411,28 +652,40 @@ def vod_analyze():
         chat_future = None
         if chat_on[0]:
             # доля считается по всем кускам чата, даже если часть ещё не началась
-            chunks = len(range(0, int(duration) + 1, 900))
-            marks = {a: 0.0 for a in range(0, int(duration) + 1, 900)}
+            starts = list(range(int(t0), int(t1) + 1, 900))
+            marks = {a: 0.0 for a in starts}
 
             def chat_progress(frac, a):
                 marks[a] = frac
-                prog["chat"] = sum(marks.values()) / chunks
+                prog["chat"] = sum(marks.values()) / len(starts)
                 update()
-            chat_future = pool.submit(vod.read_chat, vid, duration, method, chat_progress, cancelled)
+            chat_future = pool.submit(vod.read_chat, vid, duration, method, chat_progress, cancelled, 6, 900, (t0, t1))
 
         def audio_progress(frac):
             prog["audio"] = frac
             update()
-        model = MODELS / "yamnet.tflite"
-        ai, ai_why = vod.load_yamnet(model)
-        if not ai:
+        ai, ai_why = (True, None) if cached_audio else vod.load_yamnet(model)
+        if not ai and not cached_audio:
             notes.append("Нейросеть для распознавания смеха в голосе недоступна (" + str(ai_why) +
                          "). Поиск идёт по громкости и чату, это грубее.")
+        used_cache = False
         try:
-            db, br, yam = vod.read_audio(FFMPEG, streams["audio"], duration, audio_progress, cancelled,
-                                         model if ai else None)
+            if cached_audio:
+                db, br, yam = cached_audio
+                used_cache = True
+                prog["audio"] = 1.0
+                update()
+            else:
+                db, br, yam = vod.read_audio(FFMPEG, streams["audio"], duration, audio_progress, cancelled,
+                                             model if ai else None, window=window)
+                audio_cache_save(a_key, db, br, yam)
             if chat_future:
                 chat = chat_future.result()
+                if chat and chat["failed"] == 0 and chat["total"] >= 20:
+                    chat_cache_save(c_key, chat)
+            elif cached_chat is not None:
+                chat = cached_chat
+                used_cache = True
         except vod.Cancelled:
             raise RuntimeError("Остановлено.")
         except BaseException:
@@ -447,9 +700,40 @@ def vod_analyze():
             elif chat["failed"]:
                 notes.append(f"Часть чата не загрузилась ({chat['failed']} из {chat['ranges']} кусков), "
                              "точность там ниже.")
+        crowd = None
+        if is_yt:
+            heat = streams.get("heatmap")
+            if heat:
+                crowd = vod.crowd_series(heat, int(duration))
+                crowd[:int(min(10, duration))] = 0          # начало видео пересматривают всегда
+                notes.append("У YouTube нет чата записи. Использую «самые пересматриваемые места» как реакцию "
+                             "зрителей, вместе со звуком.")
+            else:
+                notes.append("У этого видео нет чата и данных о пересмотрах, поэтому смешное ищется только по "
+                             "звуку: это заметно грубее, чем для записей Twitch.")
+        if used_cache:
+            notes.append("Звук и чат этой записи уже были прочитаны раньше, поэтому поиск занял секунды.")
+        if window:       # анализируем только выбранную часть, а времена потом возвращаем на место
+            i0, i1 = int(t0), int(t1)
+            db, br = db[i0 * 10:i1 * 10], br[i0 * 10:i1 * 10]
+            yam = yam[i0 * 2:i1 * 2] if yam is not None else None
+            if chat is not None:
+                chat = {k: (v[i0:i1] if isinstance(v, np.ndarray) else v) for k, v in chat.items()}
+            if crowd is not None:
+                crowd = crowd[i0:i1]
         job["message"] = "Выбираю лучшие моменты…"
         job["progress"] = 96
-        res = vod.analyze(db, br, yam, chat, mode, length, int(count * 2) if speech else count)
+        res = vod.analyze(db, br, yam, chat, mode, length, int(count * 2) if speech else count, crowd)
+        if window:
+            step = res["chart"]["step"] or 1
+            pre, post = int(t0 / step), int(max(0, duration - t1) / step)
+            for k in ("score", "audio", "chat"):
+                if res["chart"][k] is not None:
+                    res["chart"][k] = [0.0] * pre + res["chart"][k] + [0.0] * post
+            for m in res["moments"]:
+                m["start"], m["end"] = round(m["start"] + t0, 1), round(m["end"] + t0, 1)
+                m["peak"] += int(t0)
+                m["react"] = [m["react"][0] + t0, m["react"][1] + t0]
         moments = res["moments"]
         if speech and moments:
             try:
@@ -476,6 +760,9 @@ def vod_analyze():
         res["length"] = duration
         res["chat_messages"] = chat["total"] if chat else 0
         res["id"] = vid
+        res["source"] = streams.get("source")
+        res["window"] = [t0, t1] if window else None
+        res["cached"] = used_cache
         return res
 
     return start_job(work)
@@ -586,12 +873,13 @@ def vod_cut():
             raise RuntimeError("Этот отрезок за пределами записи.")
         folder = new_folder()
         out = folder / "source.mp4"
-        enc = ["-map", "0:v:0", "-map", "0:a:0?", "-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
+        enc = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "17",
                "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", str(out)]
         job["message"] = "Вырезаю момент из записи…"
         for attempt in range(2):
             try:
-                run_ffmpeg([*vod.cut_args(streams["video"], a, b), *enc], job, b - a)
+                inputs, maps = vod.cut_inputs(streams, a, b)
+                run_ffmpeg([*inputs, *maps, *enc], job, b - a)
                 break
             except RuntimeError:
                 if attempt:

@@ -65,6 +65,7 @@ Section
   File icon.ico
   File /r static
   File /r models
+  File /r libs
   DetailPrint "Копирую Python и библиотеки…"
   SetOutPath "$INSTDIR\python"
   File /r "/home/claude/offline/winenv/*.*"
