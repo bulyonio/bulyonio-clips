@@ -91,6 +91,60 @@ YT_FORMAT = ("bv*[vcodec^=avc1][height<=1080]+ba[acodec^=mp4a]/bv*[height<=1080]
              "b[height<=1080]/b")
 
 
+DENO_URL = "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip"
+
+
+def ensure_js(job=None):
+    """YouTube просит JavaScript-движок (Deno). Если его нет рядом с программой, один раз скачиваем
+    официальную сборку с GitHub и проверяем контрольную сумму."""
+    exe = ROOT / "bin" / "deno.exe"
+    if os.name != "nt" or exe.is_file():
+        return
+    import hashlib
+    import urllib.request
+    import zipfile
+    if job is not None:
+        job["message"] = "Скачиваю движок для YouTube (около 45 МБ, один раз)…"
+    (ROOT / "bin").mkdir(exist_ok=True)
+    tmp = WORK / f"deno_{uuid.uuid4().hex[:8]}.zip"
+    try:
+        def get(url):
+            return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "BulyonioClips"}),
+                                          timeout=60)
+        want = re.search(r"\b[0-9a-fA-F]{64}\b", get(DENO_URL + ".sha256sum").read().decode("utf-8", "replace"))
+        if not want:
+            raise RuntimeError("не удалось получить контрольную сумму")
+        h = hashlib.sha256()
+        with get(DENO_URL) as r, open(tmp, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            got = 0
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk)
+                h.update(chunk)
+                got += len(chunk)
+                if job is not None and total:
+                    job["progress"] = int(got / total * 100)
+        if h.hexdigest().lower() != want.group(0).lower():
+            raise RuntimeError("контрольная сумма не совпала")
+        with zipfile.ZipFile(tmp) as z:
+            if "deno.exe" not in z.namelist():
+                raise RuntimeError("в архиве нет deno.exe")
+            with z.open("deno.exe") as src, open(exe.with_suffix(".part"), "wb") as dst:
+                shutil.copyfileobj(src, dst)
+        exe.with_suffix(".part").replace(exe)
+    except Exception as e:
+        exe.with_suffix(".part").unlink(missing_ok=True)
+        raise RuntimeError("Не получилось скачать движок для YouTube (" + clean_error(e)[-120:] +
+                           "). Проверь интернет или VPN и попробуй ещё раз.")
+    finally:
+        tmp.unlink(missing_ok=True)
+        if job is not None:
+            job["progress"] = 0
+
+
 def remember_cookies(data):
     c = data.get("cookies") if isinstance(data, dict) else None
     COOKIES[0] = c if c in BROWSERS else None
@@ -175,6 +229,7 @@ def yt_info():
 
     def work(job):
         import yt_dlp
+        ensure_js(job)
         job["message"] = "Открываю видео…"
         try:
             with yt_dlp.YoutubeDL(ydl_opts()) as ydl:
@@ -192,6 +247,7 @@ def load_youtube(job, url, start, end):
     import yt_dlp
     from yt_dlp.utils import download_range_func
     folder = new_folder()
+    ensure_js(job)
     job["message"] = "Открываю видео…"
     ranged = end is not None
     if ranged:
@@ -534,6 +590,8 @@ def vod_info():
     data = request.get_json(silent=True) or {}
     try:
         url = vod_url_from(data)
+        if is_youtube(url):
+            ensure_js()
         s = get_streams(url, fresh=True)
     except ValueError as e:
         return jsonify(error=str(e)), 400
@@ -611,6 +669,8 @@ def vod_analyze():
     speech = data.get("speech") if isinstance(data.get("speech"), dict) else None
 
     def work(job):
+        if is_youtube(url):
+            ensure_js(job)
         job["message"] = "Открываю запись…"
         streams = get_streams(url)
         duration = float(streams["duration"])
@@ -863,6 +923,8 @@ def vod_cut():
     title = re.sub(r"[^\w .-]", "", str(data.get("title") or "VOD"), flags=re.U).strip()[:60] or "VOD"
 
     def work(job):
+        if is_youtube(url):
+            ensure_js(job)
         job["message"] = "Открываю запись…"
         streams = get_streams(url)
         duration = float(streams["duration"])

@@ -13,7 +13,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.8.0"      # версия кода (растёт с каждым обновлением)
+VERSION = "1.8.1"      # версия кода (растёт с каждым обновлением)
 BASE = 1               # поколение установщика (меняется, когда нужны новые библиотеки)
 REPO = "bulyonio/bulyonio-clips"   # GitHub-репозиторий с обновлениями
 RAW = f"https://raw.githubusercontent.com/{REPO}/main/update/"
