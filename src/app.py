@@ -159,7 +159,18 @@ def js_runtimes():
     return {**found, "deno": found.get("deno", {})} if found else None
 
 
+def use_ffmpeg():
+    # yt-dlp проверяет «есть ли ffmpeg» мимо параметра ffmpeg_location,
+    # поэтому путь надо положить в его внутреннюю переменную (в каждом потоке свою).
+    try:
+        from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
+        FFmpegPostProcessor._ffmpeg_location.set(FFMPEG)
+    except Exception:
+        pass
+
+
 def ydl_opts(extra=None):
+    use_ffmpeg()
     opts = {"quiet": True, "noprogress": True, "noplaylist": True, "ffmpeg_location": FFMPEG,
             "socket_timeout": 30, "retries": 5, "fragment_retries": 5}
     rt = js_runtimes()

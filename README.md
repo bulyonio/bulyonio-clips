@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python-3.12-a855f7?style=for-the-badge&logo=python&logoColor=white)
 ![Twitch](https://img.shields.io/badge/Twitch-клипы%20и%20VOD-ec4899?style=for-the-badge&logo=twitch&logoColor=white)
 ![YouTube](https://img.shields.io/badge/YouTube-видео-ef4444?style=for-the-badge&logo=youtube&logoColor=white)
-![Version](https://img.shields.io/badge/версия-1.8.1-22d3ee?style=for-the-badge)
+![Version](https://img.shields.io/badge/версия-1.8.2-22d3ee?style=for-the-badge)
 
 **Вставляешь ссылку на клип или запись стрима Twitch и получаешь готовый вертикальный ролик для TikTok, Shorts и Reels.**
 
